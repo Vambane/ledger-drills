@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Queried marks · Ledger drills{% endblock %}
+{% block content %}
+<h1>Queried marks</h1>
+<p>{% if status == 'open' %}Open · <a href="{{ url_for('teacher.disputes', status='resolved') }}">Resolved</a>{% else %}<a href="{{ url_for('teacher.disputes') }}">Open</a> · Resolved{% endif %}</p>
+{% if disputes %}
+{% for d in disputes %}
+<article class="dispute-card">
+  <h2>{{ d.learner }}: {{ d.title }}</h2>
+  <p>{{ d.label }} · {{ d.awarded }} / {{ d.available }} · codes {{ d.codes or '-' }} ·
+    <a href="{{ url_for('main.question', drill_id=d.drill_id, seed=d.seed) }}">Open the same figures</a></p>
+  <blockquote>{{ d.comment }}</blockquote>
+  {% if d.status == 'open' %}
+  <form method="post" action="{{ url_for('teacher.resolve', dispute_id=d.id) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="note-{{ d.id }}">Note to learner (optional)</label>
+    <textarea id="note-{{ d.id }}" name="note" rows="2" maxlength="1000"></textarea>
+    <button type="submit" class="btn">Mark resolved</button>
+  </form>
+  {% else %}<p class="meta">Resolved {{ d.resolved_at[:10] }}{% if d.teacher_note %}: {{ d.teacher_note }}{% endif %}</p>{% endif %}
+</article>
+{% endfor %}
+{% else %}<p class="muted">Nothing here.</p>{% endif %}
+{% endblock %}

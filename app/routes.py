@@ -9,6 +9,8 @@ from ledgerdrills.accounts import CHART
 from ledgerdrills.drills import DRILLS
 from ledgerdrills.marking import CORRECT, MESSAGES, OWN_FIGURE
 
+from .learner import record_attempt
+
 bp = Blueprint("main", __name__)
 
 GRADES = (10, 11, 12)
@@ -71,4 +73,5 @@ def mark(drill_id: str):
         result=result,
         messages=MESSAGES,
         ok_codes={CORRECT, OWN_FIGURE},
+        attempt_id=record_attempt(q, result),
     )

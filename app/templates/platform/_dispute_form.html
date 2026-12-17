@@ -1,0 +1,18 @@
+{% if attempt_id %}
+<p class="meta">Saved to your progress.</p>
+<details class="dispute">
+  <summary>Think a mark is wrong? Ask your teacher to check it</summary>
+  <form method="post" action="{{ url_for('learner.dispute', attempt_id=attempt_id) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="dispute-item">Item</label>
+    <select id="dispute-item" name="item_key" required>
+      {% for item in result.items %}<option value="{{ item.key }}">{{ item.label }} ({{ item.awarded }} / {{ item.available }})</option>{% endfor %}
+    </select>
+    <label for="dispute-comment">Why do you think it is wrong?</label>
+    <textarea id="dispute-comment" name="comment" rows="3" maxlength="1000" required></textarea>
+    <button type="submit" class="btn">Send to teacher</button>
+  </form>
+</details>
+{% elif not current_user %}
+<p class="meta"><a href="{{ url_for('auth.signin') }}">Sign in</a> as a learner to save your progress.</p>
+{% endif %}

@@ -26,6 +26,8 @@
   </tbody>
 </table>
 
+{% include "platform/_dispute_form.html" %}
+
 {% if q.notes %}<section class="notes"><h2>Worked solution</h2><p>{{ q.notes }}</p></section>{% endif %}
 {% if q.source %}<p class="meta">{{ q.source }}</p>{% endif %}
 {% if q.model_answer %}

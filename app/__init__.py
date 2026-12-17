@@ -26,9 +26,14 @@ def create_app(config: dict | None = None) -> Flask:
 
     csrf.init_app(app)
 
+    from . import auth, db, learner, teacher
     from .routes import bp
+    db.init_app(app)
     app.register_blueprint(bp)
-    from .mock import bp as mock_bp; app.register_blueprint(mock_bp)  # noqa: E702
+    for module in (auth, learner, teacher):
+        app.register_blueprint(module.bp)
+    from .mock import bp as mock_bp
+    app.register_blueprint(mock_bp)
 
     from ledgerdrills.curriculum import CAPS
 

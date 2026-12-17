@@ -106,17 +106,26 @@ def _form(t):
     return data
 
 
-def _client(tmp_path, open_editor=True):
+def _client(tmp_path, role="teacher"):
+    """App with the real sign-in; signs up a user with ``role`` (None stays anonymous)."""
     app = create_app({"TESTING": True, "WTF_CSRF_ENABLED": False, "SECRET_KEY": "t",
-                      "TEMPLATES_DIR": str(tmp_path), "TEMPLATE_EDITOR_OPEN": open_editor})
-    return app.test_client()
+                      "TEMPLATES_DIR": str(tmp_path / "tpl"),
+                      "DATABASE_PATH": str(tmp_path / "ledger.db")})
+    (tmp_path / "tpl").mkdir(exist_ok=True)
+    c = app.test_client()
+    if role:
+        c.post("/account/signup", data={"name": role.title(), "email": f"{role}@example.com",
+                                         "password": "password123", "confirm": "password123",
+                                         "role": role})
+    return c
 
 
-def test_editor_closed_by_default(tmp_path):
-    c = _client(tmp_path, open_editor=False)
-    assert c.get("/teach/templates").status_code == 403
-    assert c.post("/teach/templates", data=_form(good())).status_code == 403
-    assert not list(tmp_path.iterdir())
+def test_editor_closed_to_anonymous(tmp_path):
+    c = _client(tmp_path, role=None)
+    r = c.get("/teach/templates")
+    assert r.status_code == 302 and "/account/signin" in r.headers["Location"]
+    assert c.post("/teach/templates", data=_form(good())).status_code == 302
+    assert not list((tmp_path / "tpl").iterdir())
 
 
 def test_editor_save_preview_and_play(tmp_path):
@@ -129,7 +138,7 @@ def test_editor_save_preview_and_play(tmp_path):
     r = c.post("/teach/templates", data=bad)
     assert r.status_code == 400 and "unknown debit account" in r.get_data(as_text=True)
     r = c.post("/teach/templates", data=_form(good()))
-    assert r.status_code == 302 and (tmp_path / "credit-buys.json").exists()
+    assert r.status_code == 302 and (tmp_path / "tpl" / "credit-buys.json").exists()
     assert "Credit purchases" in c.get("/teach/templates").get_data(as_text=True)
     assert 'value="credit-buys"' in c.get("/teach/templates/credit-buys").get_data(as_text=True)
     assert c.get("/teach/templates/missing").status_code == 404
@@ -141,19 +150,8 @@ def test_editor_save_preview_and_play(tmp_path):
 
 
 @pytest.mark.parametrize("role,status", [(None, 302), ("learner", 403), ("teacher", 200)])
-def test_editor_gated_to_teachers_when_sign_in_exists(tmp_path, role, status):
-    from flask import Blueprint, g
-    app = create_app({"TESTING": True, "WTF_CSRF_ENABLED": False, "SECRET_KEY": "t",
-                      "TEMPLATES_DIR": str(tmp_path), "TEMPLATE_EDITOR_OPEN": True})
-    fake_auth = Blueprint("auth", __name__)
-    fake_auth.add_url_rule("/signin", "signin", lambda: "sign in")
-
-    @fake_auth.before_app_request
-    def _user():
-        g.user = {"role": role} if role else None
-
-    app.register_blueprint(fake_auth)
-    r = app.test_client().get("/teach/templates")
+def test_editor_gated_to_teachers(tmp_path, role, status):
+    r = _client(tmp_path, role=role).get("/teach/templates")
     assert r.status_code == status
     if status == 302:
-        assert "/signin" in r.headers["Location"]
+        assert "/account/signin" in r.headers["Location"]

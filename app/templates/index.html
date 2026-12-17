@@ -2,6 +2,7 @@
 {% block content %}
 <h1>Practice drills</h1>
 <p class="lead">CAPS Accounting practice with instant marking. Each drill gives fresh figures every time.</p>
+{% include "platform/_scope_first.html" %}
 {% for grade, drills in by_grade.items() %}
 <section class="grade">
   <h2>Grade {{ grade }}</h2>
