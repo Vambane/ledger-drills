@@ -66,10 +66,22 @@ def test_inventory_figures(seed):
     assert v["gross_profit_wa"] == f["sales"] - v["cost_of_sales_wa"]
     lo = min(c for _, c in f["layers"]) * f["closing_units"]
     hi = max(c for _, c in f["layers"]) * f["closing_units"]
-    assert lo <= v["closing_wa"] <= hi and lo <= v["closing_fifo"] <= hi
+    slack = Decimal("0.005") * f["closing_units"]  # unit cost is rounded to the cent first
+    assert lo - slack <= v["closing_wa"] <= hi + slack and lo <= v["closing_fifo"] <= hi
     # costs never fall, so FIFO (newest layers) is at least the weighted average
-    assert v["closing_fifo"] >= v["closing_wa"] - Decimal("0.01")
+    assert v["closing_fifo"] >= v["closing_wa"] - slack
     assert 0 < f["closing_units"] < f["total_units"]
+    # closing stock spans the last two purchases, as in the NSC memo
+    newest = f["layers"][-1][0]
+    assert newest < f["closing_units"] < newest + f["layers"][-2][0]
+    assert v["fifo_newest_units"] + v["fifo_older_units"] == f["closing_units"]
+    assert (v["fifo_newest_units"] * v["fifo_newest_cost"]
+            + v["fifo_older_units"] * v["fifo_older_cost"]) == v["closing_fifo"]
+    assert v["cost_available"] == f["total_cost"]
+    assert v["closing_fifo"] + v["cost_of_sales_fifo"] == f["total_cost"]
+    assert v["gross_profit_fifo"] == f["sales"] - v["cost_of_sales_fifo"]
+    # 14 marks from the Nov 2024 P2 split plus 4 for cost of sales and gross profit
+    assert sum(s.marks for s in specs) == 16
     for s in specs:
         if s.compute:
             assert s.compute(v) == s.model, s.key
@@ -94,4 +106,4 @@ def test_fields_model_answer_full_marks(drill, seed):
     q = drill.generate(seed)
     form = {s.key: fmt(s.model) for s in drill.specs(seed)}
     r = _mark_or_skip(drill, q, form)
-    assert r.awarded == r.available == len(q.fields)
+    assert r.awarded == r.available == sum(s.marks for s in drill.specs(seed))
