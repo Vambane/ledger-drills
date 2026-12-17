@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Results: {{ q.title }} · Ledger drills{% endblock %}
+{% block content %}
+<p class="crumb">Grade {{ q.grade }} · Paper {{ q.paper }} · {{ q.topic }}</p>
+<h1>{{ q.title }}</h1>
+
+<p class="score">Score: <strong>{{ result.awarded }} / {{ result.available }}</strong></p>
+
+<table class="results">
+  <thead>
+    <tr><th>Item</th><th>Marks</th><th>Your answer</th><th>Expected</th><th>Feedback</th></tr>
+  </thead>
+  <tbody>
+  {% for item in result.items %}
+    {% set full = item.awarded == item.available %}
+    <tr class="{{ 'ok' if full else 'bad' }}">
+      <td data-label="Item">{{ item.label }}</td>
+      <td data-label="Marks"><span class="mark" aria-label="{{ 'correct' if full else 'incorrect' }}">{{ '✓' if full else '✗' }}</span> {{ item.awarded }} / {{ item.available }}</td>
+      <td data-label="Your answer">{{ item.given or '(blank)' }}</td>
+      <td data-label="Expected">{{ item.expected }}</td>
+      <td data-label="Feedback">
+        {% for code in item.codes %}<div class="msg">{{ messages.get(code, code) }}</div>{% endfor %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if q.model_answer %}
+<h2>Model answer</h2>
+<table class="facts model">
+  <tbody>
+  {% for label, value in q.model_answer %}
+    <tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<div class="actions">
+  <a class="btn primary" href="{{ url_for('main.question', drill_id=q.drill_id, seed=q.seed) }}">Try again with the same figures</a>
+  <a class="btn" href="{{ url_for('main.question', drill_id=q.drill_id) }}">New figures</a>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Practice drills</h1>
+<p class="lead">CAPS Accounting practice with instant marking. Each drill gives fresh figures every time.</p>
+{% for grade, drills in by_grade.items() %}
+<section class="grade">
+  <h2>Grade {{ grade }}</h2>
+  {% if drills %}
+  <ul class="drill-list">
+    {% for d in drills %}
+    <li>
+      <a href="{{ url_for('main.question', drill_id=d.id) }}">{{ d.title }}</a>
+      <span class="meta">Paper {{ d.paper }} · {{ d.topic }}{% if caps.get(d.id) %} · CAPS Term {{ caps[d.id].term }}{% if not caps[d.id].checked %} · awaiting teacher check{% endif %}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No drills yet.</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}
