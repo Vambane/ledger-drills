@@ -1,0 +1,3 @@
+{% with flashes = get_flashed_messages() %}{% if flashes %}
+<div class="flash" role="status">{% for m in flashes %}<p>{{ m }}</p>{% endfor %}</div>
+{% endif %}{% endwith %}

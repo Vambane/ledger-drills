@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.name }} · Ledger drills{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('teacher.dashboard') }}">My classes</a></p>
+<h1>{{ cls.name }}</h1>
+<p>Join code: <strong><code>{{ cls.join_code }}</code></strong> · {{ size }} learner{{ '' if size == 1 else 's' }}</p>
+
+<section>
+  <h2>Assign a drill</h2>
+  <form method="post" action="{{ url_for('teacher.assign', class_id=cls.id) }}" class="stack narrow">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="drill_id">Drill</label>
+    <select id="drill_id" name="drill_id" required>
+      {% for d in drills %}<option value="{{ d.id }}">Gr {{ d.grade }} P{{ d.paper }} · {{ d.topic }} · {{ d.title }}</option>{% endfor %}
+    </select>
+    <label for="due_date">Due date</label>
+    <input type="date" id="due_date" name="due_date" min="{{ today }}" required>
+    <button type="submit" class="btn primary">Assign</button>
+  </form>
+  {% if assignments %}
+  <ul class="drill-list">{% for a in assignments %}<li>{{ a.title }} <span class="meta">due {{ a.due_date }}</span></li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Results</h2>
+  <p><a class="btn" href="{{ url_for('teacher.results_csv', class_id=cls.id) }}">Download CSV</a></p>
+  {% if results %}
+  <table class="results">
+    <thead><tr><th>Learner</th><th>Drill</th><th>Due</th><th>Attempts</th><th>Best</th><th>Last attempt</th></tr></thead>
+    <tbody>{% for r in results %}
+      <tr><td data-label="Learner">{{ r.learner }}</td><td data-label="Drill">{{ r.drill }}</td><td data-label="Due">{{ r.due or '-' }}</td>
+        <td data-label="Attempts">{{ r.attempts }}</td><td data-label="Best">{{ '%d%%' % r.best_percent if r.best_percent is not none else '-' }}</td>
+        <td data-label="Last attempt">{{ r.last_at[:16].replace('T', ' ') if r.last_at else '-' }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">No learners or attempts yet.</p>{% endif %}
+</section>
+
+<section>
+  <h2>Exam scope</h2>
+  <p class="muted">Learners in this class see in-scope drills first. Leave a group blank to include all of it.</p>
+  <form method="post" action="{{ url_for('teacher.set_scope', class_id=cls.id) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset><legend>Grades</legend>
+      {% for gr in ['10', '11', '12'] %}<label><input type="checkbox" name="grade" value="{{ gr }}" {% if gr in scope.grade %}checked{% endif %}> Grade {{ gr }}</label> {% endfor %}
+    </fieldset>
+    <fieldset><legend>Papers</legend>
+      {% for p in ['1', '2'] %}<label><input type="checkbox" name="paper" value="{{ p }}" {% if p in scope.paper %}checked{% endif %}> Paper {{ p }}</label> {% endfor %}
+    </fieldset>
+    <fieldset><legend>Topics</legend>
+      {% for t in topics %}<label><input type="checkbox" name="topic" value="{{ t }}" {% if t in scope.topic %}checked{% endif %}> {{ t }}</label><br>{% endfor %}
+    </fieldset>
+    <button type="submit" class="btn">Save scope</button>
+  </form>
+</section>
+{% endblock %}

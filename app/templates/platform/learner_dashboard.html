@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}My progress · Ledger drills{% endblock %}
+{% block content %}
+<h1>My progress</h1>
+
+{% include "platform/_scope_first.html" %}
+
+<section>
+  <h2>Assigned work</h2>
+  {% if assignments %}
+  <table class="results">
+    <thead><tr><th>Drill</th><th>Class</th><th>Due</th><th>Best since assigned</th></tr></thead>
+    <tbody>{% for s in assignments %}
+      <tr><td data-label="Drill">{% if s.live %}<a href="{{ url_for('main.question', drill_id=s.drill_id) }}">{{ s.title }}</a>{% else %}{{ s.title }}{% endif %}</td>
+        <td data-label="Class">{{ s.class_name }}</td>
+        <td data-label="Due">{{ s.due_date }}{% if s.best is none and s.due_date < today %} (overdue){% endif %}</td>
+        <td data-label="Best">{{ '%d%%' % (s.best * 100)|round if s.best is not none else 'Not done yet' }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">Nothing assigned.</p>{% endif %}
+</section>
+
+<section>
+  <h2>Progress by grade and topic</h2>
+  {% if progress %}
+  <table class="results">
+    <thead><tr><th>Grade</th><th>Topic</th><th>Attempts</th><th>Marks</th><th>Score</th></tr></thead>
+    <tbody>{% for p in progress %}
+      <tr><td data-label="Grade">{{ p.grade or '-' }}</td><td data-label="Topic">{{ p.topic }}</td><td data-label="Attempts">{{ p.attempts }}</td>
+        <td data-label="Marks">{{ p.awarded }} / {{ p.available }}</td><td data-label="Score">{{ p.percent }}%</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">No saved attempts yet. <a href="{{ url_for('main.index') }}">Try a drill</a>.</p>{% endif %}
+</section>
+
+<section>
+  <h2>Recent attempts</h2>
+  {% if recent %}
+  <ul class="drill-list">{% for a in recent %}
+    <li>{{ a.title }}: <strong>{{ a.awarded }} / {{ a.available }}</strong> <span class="meta">{{ a.created_at[:16].replace('T', ' ') }} UTC</span></li>
+  {% endfor %}</ul>
+  {% else %}<p class="muted">None yet.</p>{% endif %}
+</section>
+
+<section>
+  <h2>My mistakes</h2>
+  {% if mistakes %}
+  {% for code, items in mistakes %}
+  <h3>{{ messages.get(code, code) }} <span class="meta">({{ items|length }})</span></h3>
+  <ul class="drill-list">{% for m in items[:10] %}
+    <li>{{ m.title }}: {{ m.label }} <span class="meta">{{ m.awarded }} / {{ m.available }}</span>
+      {% if m.retry %}<a href="{{ url_for('main.question', drill_id=m.drill_id) }}">Retry with new figures</a>{% endif %}</li>
+  {% endfor %}</ul>
+  {% endfor %}
+  {% else %}<p class="muted">No mistakes saved yet.</p>{% endif %}
+</section>
+
+<section>
+  <h2>My queried marks</h2>
+  {% if my_disputes %}
+  <ul class="drill-list">{% for d in my_disputes %}
+    <li>{{ d.title }}: {{ d.label }} <span class="meta">{{ d.status }}</span>{% if d.teacher_note %}<br>Teacher: {{ d.teacher_note }}{% endif %}</li>
+  {% endfor %}</ul>
+  {% else %}<p class="muted">None.</p>{% endif %}
+</section>
+
+<section>
+  <h2>My classes</h2>
+  {% if classes %}<ul>{% for c in classes %}<li>{{ c.name }}</li>{% endfor %}</ul>{% else %}<p class="muted">You are not in a class yet.</p>{% endif %}
+  <form method="post" action="{{ url_for('learner.join') }}" class="stack narrow">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="code">Join a class with a code</label>
+    <input type="text" id="code" name="code" maxlength="16" required autocapitalize="characters">
+    <button type="submit" class="btn">Join</button>
+  </form>
+</section>
+{% endblock %}
