@@ -78,11 +78,103 @@ class FieldSpec:
     tolerance: Decimal = Decimal("0.00")
 
 
+def _blank(text) -> bool:
+    return text is None or not str(text).strip()
+
+
+def _dedupe(codes: list[str]) -> list[str]:
+    out: list[str] = []
+    for c in codes:
+        if c not in out:
+            out.append(c)
+    return out
+
+
+def _is_transposition(value: Decimal, model: Decimal) -> bool:
+    """Same digits in a different order, and the difference divisible by 9."""
+    a, b = int(abs(money(value)) * 100), int(abs(money(model)) * 100)
+    return a != b and sorted(str(a)) == sorted(str(b)) and (a - b) % 9 == 0
+
+
+def _amount_code(raw, value: Decimal | None, model: Decimal) -> str:
+    if value is None:
+        return OMITTED
+    return TRANSPOSITION if _is_transposition(value, model) else WRONG_AMOUNT
+
+
+def _account_name(account_id) -> str:
+    text = "" if account_id is None else str(account_id).strip()
+    return CHART[text].name if text in CHART else text
+
+
 def mark_journal(model: list[JournalEntry], rows: list[dict[str, str]]) -> MarkResult:
-    """Mark a learner's journal rows against the model entries. Implemented in the marking PR."""
-    raise NotImplementedError
+    """rows[i] has keys 'debit', 'credit' (account ids) and 'amount' (raw text).
+
+    3 marks per row: debit account, credit account, amount.
+    """
+    items: list[ItemResult] = []
+    for i, entry in enumerate(model):
+        target = money(entry.amount)
+        expected = f"Dr {CHART[entry.debit].name} / Cr {CHART[entry.credit].name} {fmt(target)}"
+        row = rows[i] if i < len(rows) and rows[i] else {}
+        debit = str(row.get("debit") or "").strip()
+        credit = str(row.get("credit") or "").strip()
+        raw_amount = row.get("amount")
+        item = ItemResult(key=f"row{i + 1}", label=f"Transaction {i + 1}",
+                          awarded=0, available=3, expected=expected)
+        if not debit and not credit and _blank(raw_amount):
+            item.codes = [OMITTED]
+            items.append(item)
+            continue
+
+        codes: list[str] = []
+        awarded = 0
+        if debit == entry.credit and credit == entry.debit:
+            codes.append(SIDE_REVERSED)
+        else:
+            for given_id, model_id in ((debit, entry.debit), (credit, entry.credit)):
+                if given_id == model_id:
+                    awarded += 1
+                else:
+                    codes.append(WRONG_ACCOUNT if given_id else OMITTED)
+
+        value = parse_money(raw_amount)
+        if value is not None and value == target:
+            awarded += 1
+        else:
+            codes.append(_amount_code(raw_amount, value, target))
+
+        item.awarded = awarded
+        item.codes = [CORRECT] if awarded == 3 else _dedupe(codes)
+        amount_text = fmt(value) if value is not None else str(raw_amount or "").strip()
+        item.given = f"Dr {_account_name(debit)} / Cr {_account_name(credit)} {amount_text}".strip()
+        items.append(item)
+    return MarkResult(items)
 
 
 def mark_fields(specs: list[FieldSpec], answers: dict[str, str]) -> MarkResult:
-    """Mark named answer fields against their model figures. Implemented in the marking PR."""
-    raise NotImplementedError
+    """answers maps field key -> raw learner text."""
+    answers = answers or {}
+    values: dict[str, Decimal | None] = {s.key: parse_money(answers.get(s.key)) for s in specs}
+    items: list[ItemResult] = []
+    for spec in specs:
+        raw = answers.get(spec.key)
+        value = values[spec.key]
+        item = ItemResult(key=spec.key, label=spec.label, awarded=0, available=spec.marks,
+                          expected=fmt(spec.model),
+                          given=fmt(value) if value is not None else str(raw or "").strip())
+        if value is not None and abs(value - money(spec.model)) <= spec.tolerance:
+            item.awarded, item.codes = spec.marks, [CORRECT]
+        else:
+            own = None
+            if value is not None and spec.compute is not None:
+                try:
+                    own = money(spec.compute(values))
+                except Exception:  # a broken compute never crashes marking
+                    own = None
+            if own is not None and abs(value - own) <= spec.tolerance:
+                item.awarded, item.codes = spec.marks, [OWN_FIGURE]
+            else:
+                item.codes = [_amount_code(raw, value, money(spec.model))]
+        items.append(item)
+    return MarkResult(items)
