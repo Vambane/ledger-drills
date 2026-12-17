@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f4">
+  <title>My progress · Ledger drills</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span>Ledger drills</a>
+    <nav><a href="#">All drills</a> <a href="#">Mock papers</a>
+  <a href="#">My progress</a>
+  <form class="inline" method="post" action="/account/signout">
+    <input type="hidden" name="csrf_token" value="Ijk3NTI5OTBmZTcxNjNjMGViYTIxM2I1NGI0MTQ3YmVhZTcwOWM3Y2Ii.ayRYuA.FkKD4w8YecnbkR7pe-vrOZ6B53s">
+    <button type="submit" class="link">Sign out (Thandi)</button>
+  </form>
+</nav>
+  </header>
+  <main class="container">
+    
+    
+<h1>My progress</h1>
+
+
+
+<section>
+  <h2>Assigned work</h2>
+  <p class="muted">Nothing assigned.</p>
+</section>
+
+<section>
+  <h2>Progress by grade and topic</h2>
+  <p class="muted">No saved attempts yet. <a href="#">Try a drill</a>.</p>
+</section>
+
+<section>
+  <h2>Recent attempts</h2>
+  <p class="muted">None yet.</p>
+</section>
+
+<section>
+  <h2>My mistakes</h2>
+  <p class="muted">No mistakes saved yet.</p>
+</section>
+
+<section>
+  <h2>My queried marks</h2>
+  <p class="muted">None.</p>
+</section>
+
+<section>
+  <h2>My classes</h2>
+  <p class="muted">You are not in a class yet.</p>
+  <form method="post" action="/me/join" class="stack narrow">
+    <input type="hidden" name="csrf_token" value="Ijk3NTI5OTBmZTcxNjNjMGViYTIxM2I1NGI0MTQ3YmVhZTcwOWM3Y2Ii.ayRYuA.FkKD4w8YecnbkR7pe-vrOZ6B53s">
+    <label for="code">Join a class with a code</label>
+    <input type="text" id="code" name="code" maxlength="16" required autocapitalize="characters">
+    <button type="submit" class="btn">Join</button>
+  </form>
+</section>
+
+  </main>
+  <footer class="credits">
+    <p>Free to use. Drills follow the CAPS Accounting curriculum and the Grade 12 study guide
+    <em>Mind the Gap: Accounting</em> (Department of Basic Education, 2014,
+    <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a>).
+    Figures are generated; no exam questions are copied.</p>
+  </footer>
+</body>
+</html>
