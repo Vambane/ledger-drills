@@ -1,5 +1,5 @@
 {% if current_user %}
-  {% if current_user.role == 'teacher' %}<a href="{{ url_for('teacher.dashboard') }}">My classes</a> <a href="{{ url_for('teacher.disputes') }}">Queried marks</a>
+  {% if current_user.role == 'teacher' %}<a href="{{ url_for('teacher.dashboard') }}">My classes</a> <a href="{{ url_for('teacher.disputes') }}">Queried marks</a>{% if current_user.is_admin %} <a href="{{ url_for('admin.index') }}">Admin</a>{% endif %}
   {% else %}<a href="{{ url_for('learner.dashboard') }}">My progress</a>{% endif %}
   <form class="inline" method="post" action="{{ url_for('auth.signout') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

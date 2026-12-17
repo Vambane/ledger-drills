@@ -11,7 +11,11 @@
   {% for t in items %}
     <tr><td>{{ t.title }}</td><td>{{ t.grade }}</td><td>{{ t.paper }}</td>
       <td><a class="btn" href="{{ url_for('mock.tpl_edit', slug=t.slug) }}">Edit</a>
-          <a class="btn" href="{{ url_for('main.question', drill_id=prefix ~ t.slug) }}">Try it</a></td></tr>
+          <a class="btn" href="{{ url_for('main.question', drill_id=prefix ~ t.slug) }}">Try it</a>
+          <form class="inline" method="post" action="{{ url_for('mock.tpl_delete', slug=t.slug) }}"
+                onsubmit="return confirm('Delete this template? This cannot be undone.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn">Delete</button></form></td></tr>
   {% endfor %}
   </tbody>
 </table>

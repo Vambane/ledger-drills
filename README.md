@@ -15,6 +15,7 @@ feedback with own-figure credit.
 
 Also in the app:
 
+- **Admin:** the first teacher approves other teachers and resets passwords.
 - **Mock papers** (`/mock/`): a full paper for a grade and paper from one seed (Grade 12 aims at 150 marks in 2 hours), marked in one submit with worked solutions.
 - **Accounts and classes:** learners and teachers sign in; teachers make classes with join codes, assign drills with due dates, see results, export CSV, set exam scope and resolve queried marks.
 - **Learner dashboard:** saved attempts, progress by topic and mistakes grouped by error type.
@@ -37,6 +38,8 @@ Ledger drills runs entirely on one computer. It uses no AI service, no paid host
    - **Linux:** run `./start.sh`
 3. The first start sets things up and needs internet once, for about a minute. After that it starts offline.
 4. Your browser opens at http://localhost:5000. Keep the black window open while you use the app, and close it to stop.
+
+**The first teacher to sign up becomes the admin.** Other teachers can sign in once the admin approves them on the Admin page. There is no email offline, so if someone forgets their password, the admin resets it there and passes on the temporary password. Teachers can delete their own drill templates.
 
 **Use one laptop for a whole class:** start it with `start.bat --lan` (Windows) or `./start.sh --lan` (Mac and Linux). The window shows an address such as `http://192.168.1.20:5000`. Learners on the same Wi-Fi type that address into their browser. If they can't connect, allow Python through the laptop's firewall when it asks.
 

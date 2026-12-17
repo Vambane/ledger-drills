@@ -54,9 +54,17 @@ def app(monkeypatch, tmp_path):
 
 
 def signup(client, email, role="learner", name=None, password="password123"):
-    return client.post("/account/signup", data={
+    """Sign up and end signed in; a later teacher is approved as the admin would."""
+    r = client.post("/account/signup", data={
         "name": name or email.split("@")[0], "email": email, "password": password, "role": role,
     })
+    if role == "teacher" and "/account/signin" in r.headers.get("Location", ""):
+        conn = sqlite3.connect(client.application.config["DATABASE_PATH"])
+        conn.execute("UPDATE users SET approved = 1 WHERE email = ?", (email.lower(),))
+        conn.commit()
+        conn.close()
+        r = client.post("/account/signin", data={"email": email, "password": password})
+    return r
 
 
 def signout(client):

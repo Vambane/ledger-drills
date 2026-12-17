@@ -275,6 +275,16 @@ def save(folder: str | os.PathLike, data: dict) -> TemplateDrill:
     return register_template(clean)
 
 
+def delete(folder: str | os.PathLike, slug: str) -> bool:
+    """Remove a saved template and its drill. Returns False if there was none."""
+    target = path_for(folder, slug)
+    unregister(PREFIX + slug)
+    if not target.exists():
+        return False
+    target.unlink()
+    return True
+
+
 def load_all(folder: str | os.PathLike) -> list[TemplateDrill]:
     drills = []
     for t in list_templates(folder):
