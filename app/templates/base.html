@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f2f7">
   <title>{% block title %}Ledger drills{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="{{ url_for('main.index') }}">Ledger drills</a>
+    <a class="brand" href="{{ url_for('main.index') }}"><span class="brand-mark" aria-hidden="true"></span>Ledger drills</a>
     <nav><a href="{{ url_for('main.index') }}">All drills</a> <a href="{{ url_for('mock.choose') }}">Mock papers</a>{% include "platform/_nav.html" %}</nav>
   </header>
   <main class="container">

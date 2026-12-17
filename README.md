@@ -51,6 +51,19 @@ Ledger drills runs entirely on one computer. It uses no AI service, no paid host
 
 **Install on a laptop with no internet at all:** on a computer that has internet, open a terminal in the project folder and run `pip download -r requirements.txt -d wheels`. This makes a `wheels` folder. Copy the whole project folder to the offline laptop, and the start script installs from `wheels` with no internet.
 
+## Points, levels and badges
+
+Signed-in learners earn points for practice, so steady work feels rewarding. Points never change a mark.
+
+- **Points:** 5 for finishing a drill, 1 per mark earned, 10 more for full marks, and 5 more for beating an earlier score on the same drill. Only the first 20 attempts each day earn points, so points reward steady practice over cramming.
+- **Levels:** every level needs 50 more points than the last, from "Trainee bookkeeper" upward.
+- **Daily streak:** counts days in a row with at least one drill, in South African time (`APP_TZ_OFFSET_HOURS`, default 2).
+- **Badges:** 11 milestones such as first drill, full marks, a comeback on a drill you got wrong, a 7-day streak and finishing a CAPS term.
+- **Topic map:** shows how many drills you have tried in each CAPS topic and links to the next one.
+- **Class leaderboard:** off by default. A teacher can switch it on per class. It shows this week's points with first names only.
+
+Everything is worked out from saved attempts, so nothing new is stored apart from the leaderboard switch. The look is plain offline CSS with the system font; layout ideas came from 21st.dev, and no code was copied.
+
 ## For developers
 
 ```bash

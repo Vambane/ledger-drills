@@ -4,7 +4,31 @@
 <p class="crumb">Grade {{ q.grade }} · Paper {{ q.paper }} · {{ q.topic }}</p>
 <h1>{{ q.title }}</h1>
 
-<p class="score">Score: <strong>{{ result.awarded }} / {{ result.available }}</strong></p>
+{% set perfect = result.available and result.awarded == result.available %}
+<div class="result-hero{{ ' perfect' if perfect else '' }}">
+  <p class="score">Score: <strong>{{ result.awarded }} / {{ result.available }}</strong></p>
+  <p class="cheer">{{ cheer }}</p>
+</div>
+
+{% if reward %}
+<section class="reward" aria-label="Points earned">
+  {% if perfect or reward.new_badges or reward.level_up %}<div class="confetti" aria-hidden="true">{% for i in range(18) %}<i></i>{% endfor %}</div>{% endif %}
+  <div class="reward-row">
+    <span class="xp-gain">+{{ reward.xp }} points</span>
+    {% if reward.level_up %}<span class="pill level-up">Level up! Level {{ reward.state.level }}: {{ reward.state.title }}</span>{% endif %}
+    {% if reward.state.streak >= 2 %}<span class="pill streak">🔥 {{ reward.state.streak }}-day streak</span>{% endif %}
+  </div>
+  <div class="level-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ reward.state.level_percent }}" aria-label="Progress to the next level">
+    <span style="width: {{ reward.state.level_percent }}%"></span>
+  </div>
+  <p class="meta">Level {{ reward.state.level }} · {{ reward.state.xp }} points · {{ reward.state.next_level - reward.state.xp }} to level {{ reward.state.level + 1 }}</p>
+  {% for b in reward.new_badges %}
+  <div class="badge-new"><span class="badge-icon {{ b.colour }}" aria-hidden="true">{{ b.icon }}</span><div><strong>New badge: {{ b.name }}</strong><br><span class="meta">{{ b.how }}</span></div></div>
+  {% endfor %}
+</section>
+{% elif not current_user %}
+<p class="nudge"><a href="{{ url_for('auth.signup') }}">Create a free account</a> to earn points, keep a streak and collect badges.</p>
+{% endif %}
 
 <table class="results">
   <thead>

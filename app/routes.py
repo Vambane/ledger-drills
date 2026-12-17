@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import secrets
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 
 from ledgerdrills.accounts import CHART
 from ledgerdrills.drills import DRILLS
 from ledgerdrills.marking import CORRECT, MESSAGES, OWN_FIGURE
 
-from .learner import record_attempt
+from . import game
+from .learner import game_state, record_attempt
 
 bp = Blueprint("main", __name__)
 
@@ -67,11 +68,25 @@ def mark(drill_id: str):
         abort(404)
     q = drill.generate(seed)
     result = drill.mark(q, request.form)
+    user = g.get("user")
+    before = game_state(user["id"]) if user is not None and user["role"] == "learner" else None
+    attempt_id = record_attempt(q, result)
+    reward = None
+    if before is not None and attempt_id is not None:
+        after = game_state(user["id"])
+        reward = {
+            "xp": after.xp - before.xp,
+            "level_up": after.level > before.level,
+            "new_badges": [b for b in after.badges if b["key"] not in before.badge_keys],
+            "state": after,
+        }
     return render_template(
         "result.html",
         q=q,
         result=result,
         messages=MESSAGES,
         ok_codes={CORRECT, OWN_FIGURE},
-        attempt_id=record_attempt(q, result),
+        attempt_id=attempt_id,
+        reward=reward,
+        cheer=game.encouragement(result.awarded, result.available),
     )

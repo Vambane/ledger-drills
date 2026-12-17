@@ -1,13 +1,19 @@
-"""Learner side: saving attempts, the dashboard, joining classes, and flagging a marked item."""
+"""Learner side: saving attempts, the dashboard, joining classes, and flagging a marked item.
+
+The dashboard also shows points, level, streak, badges, topic progress and, where a
+teacher has switched it on, a class leaderboard (see app/game.py). None of it changes a mark.
+"""
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import timedelta
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from ledgerdrills.drills import DRILLS
 from ledgerdrills.marking import CORRECT, MESSAGES, OWN_FIGURE
 
+from . import game
 from .auth import login_required
 from .db import get_db, now
 
@@ -42,6 +48,44 @@ def record_attempt(question, result) -> int | None:
     return attempt_id
 
 
+def user_attempts(user_id: int) -> list:
+    return get_db().execute(
+        "SELECT drill_id, awarded, available, created_at FROM attempts WHERE user_id = ? ORDER BY created_at, id",
+        (user_id,),
+    ).fetchall()
+
+
+def game_state(user_id: int) -> game.GameState:
+    return game.compute(user_attempts(user_id))
+
+
+def leaderboards(user_id: int) -> list[dict]:
+    """This week's points for each of the learner's classes whose teacher switched the leaderboard on."""
+    db = get_db()
+    since = game.today() - timedelta(days=6)
+    boards = []
+    for c in db.execute(
+        "SELECT c.id, c.name FROM classes c JOIN memberships m ON m.class_id = c.id"
+        " WHERE m.user_id = ? AND c.leaderboard = 1 ORDER BY c.name",
+        (user_id,),
+    ):
+        rows = []
+        for member in db.execute(
+            "SELECT u.id, u.name FROM users u JOIN memberships m ON m.user_id = u.id WHERE m.class_id = ?", (c["id"],)
+        ):
+            xp = game_state(member["id"]).xp_since(since)
+            rows.append({"name": game.first_name(member["name"]), "xp": xp, "me": member["id"] == user_id})
+        rows.sort(key=lambda r: (-r["xp"], r["name"]))
+        for i, r in enumerate(rows, 1):
+            r["rank"] = i
+        top = rows[:10]
+        mine = next((r for r in rows if r["me"]), None)
+        if mine and mine not in top:
+            top.append(mine)
+        boards.append({"name": c["name"], "rows": top})
+    return boards
+
+
 def class_scope(class_id: int) -> dict[str, set[str]]:
     scope: dict[str, set[str]] = {"grade": set(), "paper": set(), "topic": set()}
     for row in get_db().execute("SELECT kind, value FROM class_scope WHERE class_id = ?", (class_id,)):
@@ -70,8 +114,9 @@ def scoped_drills(user_id: int) -> list:
 @bp.app_context_processor
 def _platform_context():
     user = g.get("user")
-    scoped = scoped_drills(user["id"]) if user is not None and user["role"] == "learner" else []
-    return {"current_user": user, "scoped_drills": scoped}
+    is_learner = user is not None and user["role"] == "learner"
+    scoped = scoped_drills(user["id"]) if is_learner else []
+    return {"current_user": user, "scoped_drills": scoped, "game": game_state(user["id"]) if is_learner else None}
 
 
 def _title(drill_id: str) -> str:
@@ -141,6 +186,10 @@ def dashboard():
         classes=classes,
         assignments=[{**dict(s), "title": _title(s["drill_id"]), "live": s["drill_id"] in DRILLS} for s in assignments],
         today=now()[:10],
+        state=game_state(uid),
+        all_badges=game.BADGES,
+        topics=game.topic_progress(user_attempts(uid)),
+        boards=leaderboards(uid),
     )
 
 

@@ -38,6 +38,22 @@
 </section>
 
 <section>
+  <h2>Class leaderboard</h2>
+  <p class="muted">Off by default. When it is on, learners in this class see a weekly points table with first names only. Points come from practice and improvement, so steady work counts as much as top marks. Marks are never changed.</p>
+  <form method="post" action="{{ url_for('teacher.set_leaderboard', class_id=cls.id) }}" class="toggle-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if cls.leaderboard %}
+    <p><span class="pill on">On</span> Learners can see the leaderboard.</p>
+    <button type="submit" class="btn">Switch off</button>
+    {% else %}
+    <input type="hidden" name="leaderboard" value="on">
+    <p><span class="pill">Off</span> Learners cannot see a leaderboard.</p>
+    <button type="submit" class="btn">Switch on</button>
+    {% endif %}
+  </form>
+</section>
+
+<section>
   <h2>Exam scope</h2>
   <p class="muted">Learners in this class see in-scope drills first. Leave a group blank to include all of it.</p>
   <form method="post" action="{{ url_for('teacher.set_scope', class_id=cls.id) }}" class="stack">
