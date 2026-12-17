@@ -8,6 +8,7 @@ Two kinds of answer:
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Callable
@@ -78,6 +79,7 @@ class FieldSpec:
     marks: int = 1
     compute: Callable[[dict[str, Decimal | None]], Decimal] | None = None
     tolerance: Decimal = Decimal("0.00")
+    unit: str | None = None  # "R", "%", ":1", "times", "days", "units"; None: read from label
 
 
 def _blank(text) -> bool:
@@ -154,6 +156,44 @@ def mark_journal(model: list[JournalEntry], rows: list[dict[str, str]]) -> MarkR
     return MarkResult(items)
 
 
+_UNIT_RULES = (
+    (re.compile(r"^%|\(%|%\)|%,|mark-up %"), "%"),
+    (re.compile(r"x : 1|: ?1\b|\bratio\b(?!.*%)", re.I), ":1"),
+    (re.compile(r"\(times|\btimes\)", re.I), "times"),
+    (re.compile(r"\(days|\bdays\)|period \(days", re.I), "days"),
+    (re.compile(r"\(units|\bunits\b", re.I), "units"),
+)
+
+
+def field_unit(spec: "FieldSpec") -> str:
+    """The unit a field's answer is shown in: its own unit, else read from its label."""
+    if spec.unit:
+        return spec.unit
+    for pattern, unit in _UNIT_RULES:
+        if pattern.search(spec.label):
+            return unit
+    return "R"
+
+
+def show_value(value: Decimal | None, unit: str = "R") -> str:
+    """Format a marked value for feedback: rands as R12 500,00, other units plainly."""
+    if value is None:
+        return ""
+    if unit == "R":
+        return fmt(value)
+    text = f"{money(value):.2f}".rstrip("0").rstrip(".").replace(".", ",")
+    if unit == "units":
+        whole, _, dec = text.partition(",")
+        sign = "-" if whole.startswith("-") else ""
+        whole = whole.lstrip("-")
+        groups = []
+        while whole:
+            groups.insert(0, whole[-3:])
+            whole = whole[:-3]
+        text = sign + " ".join(groups) + ("," + dec if dec else "")
+    return {"%": f"{text}%", ":1": f"{text} : 1"}.get(unit, f"{text} {unit}")
+
+
 def mark_fields(specs: list[FieldSpec], answers: dict[str, str]) -> MarkResult:
     """answers maps field key -> raw learner text."""
     answers = answers or {}
@@ -162,9 +202,10 @@ def mark_fields(specs: list[FieldSpec], answers: dict[str, str]) -> MarkResult:
     for spec in specs:
         raw = answers.get(spec.key)
         value = values[spec.key]
+        unit = field_unit(spec)
         item = ItemResult(key=spec.key, label=spec.label, awarded=0, available=spec.marks,
-                          expected=fmt(spec.model),
-                          given=fmt(value) if value is not None else str(raw or "").strip())
+                          expected=show_value(spec.model, unit),
+                          given=show_value(value, unit) if value is not None else str(raw or "").strip())
         if value is not None and abs(value - money(spec.model)) <= spec.tolerance:
             item.awarded, item.codes = spec.marks, [CORRECT]
         else:

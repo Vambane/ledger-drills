@@ -66,3 +66,23 @@ def test_fields_omitted_transposition_tolerance():
     assert mark_fields([FieldSpec("a", "A", D("1254"))], {"a": "1425"}).items[0].codes == [TRANSPOSITION]
     tol = FieldSpec("a", "A", D("100"), tolerance=D("1"))
     assert mark_fields([tol], {"a": "100.80"}).items[0].codes == [CORRECT]
+
+
+def test_field_units_shown_in_feedback():
+    from decimal import Decimal
+    from ledgerdrills.marking import FieldSpec, mark_fields
+    specs = [FieldSpec("gp", "Gross profit on sales (%)", Decimal("28.57")),
+             FieldSpec("cr", "Current ratio (x : 1)", Decimal("1.5")),
+             FieldSpec("dc", "Debtors' collection period (days)", Decimal("45")),
+             FieldSpec("be", "Break-even point (units)", Decimal("4122")),
+             FieldSpec("tax", "Income tax (27% of net profit)", Decimal("459540")),
+             FieldSpec("x", "Anything", Decimal("2"), unit="times")]
+    r = mark_fields(specs, {"gp": "28,57", "cr": "1,5"})
+    shown = {i.key: (i.expected, i.given) for i in r.items}
+    assert shown["gp"] == ("28,57%", "28,57%")
+    assert shown["cr"] == ("1,5 : 1", "1,5 : 1")
+    assert shown["dc"][0] == "45 days"
+    assert shown["be"][0] == "4 122 units"
+    assert shown["tax"][0] == "R459 540,00"
+    assert shown["x"][0] == "2 times"
+    assert r.items[0].awarded == 1 and r.items[1].awarded == 1
