@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS classes (
     name TEXT NOT NULL,
     teacher_id INTEGER NOT NULL REFERENCES users(id),
     join_code TEXT NOT NULL UNIQUE,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    leaderboard INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS memberships (
     class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
@@ -106,15 +107,20 @@ def _close_db(_exc=None) -> None:
 
 
 def _upgrade(conn: sqlite3.Connection) -> None:
-    """Add the admin columns to a database made before they existed.
+    """Add columns to a database made before they existed.
 
-    On such a database the earliest teacher becomes the admin, so it stays usable.
+    The admin columns came first. On such a database the earliest teacher becomes
+    the admin, so it stays usable. The class leaderboard switch came later and
+    starts off.
     """
     cols = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
     if "is_admin" not in cols:
         conn.execute("ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0")
     if "approved" not in cols:
         conn.execute("ALTER TABLE users ADD COLUMN approved INTEGER NOT NULL DEFAULT 1")
+    class_cols = {row[1] for row in conn.execute("PRAGMA table_info(classes)")}
+    if "leaderboard" not in class_cols:
+        conn.execute("ALTER TABLE classes ADD COLUMN leaderboard INTEGER NOT NULL DEFAULT 0")
     if not conn.execute("SELECT 1 FROM users WHERE is_admin = 1").fetchone():
         conn.execute("UPDATE users SET is_admin = 1, approved = 1 WHERE id = "
                      "(SELECT id FROM users WHERE role = 'teacher' ORDER BY id LIMIT 1)")

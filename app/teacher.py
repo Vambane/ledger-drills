@@ -30,7 +30,7 @@ def _new_code() -> str:
 
 def _own_class(class_id: int):
     row = get_db().execute(
-        "SELECT id, name, join_code FROM classes WHERE id = ? AND teacher_id = ?", (class_id, g.user["id"])
+        "SELECT id, name, join_code, leaderboard FROM classes WHERE id = ? AND teacher_id = ?", (class_id, g.user["id"])
     ).fetchone()
     if row is None:
         abort(404)
@@ -173,6 +173,20 @@ def set_scope(class_id: int):
             db.execute("INSERT INTO class_scope (class_id, kind, value) VALUES (?, ?, ?)", (class_id, kind, value))
     db.commit()
     flash("Exam scope saved.")
+    return redirect(url_for("teacher.class_detail", class_id=class_id)), 303
+
+
+@bp.post("/classes/<int:class_id>/leaderboard")
+@login_required("teacher")
+def set_leaderboard(class_id: int):
+    """Switch the class leaderboard on or off. It is off until a teacher turns it on."""
+    _own_class(class_id)
+    on = 1 if request.form.get("leaderboard") == "on" else 0
+    db = get_db()
+    db.execute("UPDATE classes SET leaderboard = ? WHERE id = ?", (on, class_id))
+    db.commit()
+    flash("Class leaderboard switched on. Learners see first names and this week's points."
+          if on else "Class leaderboard switched off.")
     return redirect(url_for("teacher.class_detail", class_id=class_id)), 303
 
 
