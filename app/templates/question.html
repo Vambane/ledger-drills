@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ q.title }} · Ledger drills{% endblock %}
+{% block content %}
+<p class="crumb">Grade {{ q.grade }} · Paper {{ q.paper }} · {{ q.topic }}{% if caps.get(q.drill_id) %} · CAPS Term {{ caps[q.drill_id].term }}{% endif %}</p>
+<h1>{{ q.title }}</h1>
+
+{% if q.facts %}
+<table class="facts">
+  <tbody>
+  {% for label, value in q.facts %}
+    <tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<div class="instructions">{{ q.instructions }}</div>
+
+<form method="post" action="{{ url_for('main.mark', drill_id=q.drill_id, seed=q.seed) }}" class="answer" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if q.form == "journal" %}
+  <div class="grid journal">
+    <div class="grid-head">
+      <span>Transaction</span><span>Debit</span><span>Credit</span><span>Amount</span>
+    </div>
+    {% for text in q.transactions %}{% set i = loop.index0 %}
+    <div class="grid-row">
+      <div class="txn"><span class="num">{{ loop.index }}.</span> {{ text }}</div>
+      <label><span class="cell-label">Debit</span>
+        <select name="debit_{{ i }}" aria-label="Debit account for transaction {{ loop.index }}">
+          <option value=""></option>
+          {% for aid, name in accounts %}<option value="{{ aid }}">{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label><span class="cell-label">Credit</span>
+        <select name="credit_{{ i }}" aria-label="Credit account for transaction {{ loop.index }}">
+          <option value=""></option>
+          {% for aid, name in accounts %}<option value="{{ aid }}">{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label><span class="cell-label">Amount</span>
+        <input type="text" name="amount_{{ i }}" inputmode="decimal" placeholder="R" aria-label="Amount for transaction {{ loop.index }}">
+      </label>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="grid fields">
+    {% for key, label in q.fields %}
+    <label class="field-row">
+      <span>{{ label }}</span>
+      <input type="text" name="{{ key }}" inputmode="decimal" placeholder="R">
+    </label>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="actions">
+    <button type="submit" class="btn primary">Mark my answer</button>
+    <a class="btn" href="{{ url_for('main.question', drill_id=q.drill_id) }}">New figures</a>
+  </div>
+</form>
+{% endblock %}
