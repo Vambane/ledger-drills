@@ -15,7 +15,7 @@ def parse_money(text: str | None) -> Decimal | None:
     """Parse learner input such as 'R 12 500,50', '12,500.50' or '(300)'.
 
     Returns None for blank or unreadable input. Brackets mean negative.
-    A single comma followed by exactly two digits is read as a decimal comma.
+    A single comma followed by one or two digits is read as a decimal comma (1,5 is 1.5).
     """
     if text is None:
         return None
@@ -26,7 +26,7 @@ def parse_money(text: str | None) -> Decimal | None:
     s = s.strip("()")
     if s.startswith("-"):
         negative, s = True, s[1:]
-    if s.count(",") == 1 and "." not in s and len(s.split(",")[1]) == 2:
+    if s.count(",") == 1 and "." not in s and len(s.split(",")[1]) in (1, 2):
         s = s.replace(",", ".")
     else:
         s = s.replace(",", "")
