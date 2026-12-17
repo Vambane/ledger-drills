@@ -49,7 +49,7 @@ body {
   font-size: 16px;
   line-height: 1.55;
   color: var(--text);
-  background: var(--bg);
+  background: linear-gradient(180deg, #edf1e9 0, var(--bg) 22rem) no-repeat, var(--bg);
   -webkit-font-smoothing: antialiased;
 }
 a { color: var(--accent); text-underline-offset: 2px; }
@@ -135,6 +135,8 @@ thead th {
 .facts th { width: 55%; font-weight: 500; color: var(--muted); }
 .facts td { font-weight: 600; }
 tbody tr:nth-child(even) td { background: #fbfbf9; }
+.facts td, .results td[data-label="Marks"], .results td[data-label="Your answer"],
+.results td[data-label="Expected"], .results td[data-label="Score"] { white-space: nowrap; }
 
 .instructions {
   background: var(--surface-2); border: 1px solid var(--sage-soft); border-left: 4px solid var(--sage);
@@ -264,6 +266,7 @@ summary { cursor: pointer; font-weight: 600; color: var(--accent); }
   .results td { border-bottom: 1px solid var(--border); }
   .results td::before { content: attr(data-label); display: block; font-size: 0.78rem; color: var(--muted); }
   .facts th { width: auto; }
+  .facts td, .results td { white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {
