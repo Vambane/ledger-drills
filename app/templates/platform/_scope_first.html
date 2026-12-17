@@ -1,0 +1,11 @@
+{% if scoped_drills %}
+<section class="grade scope">
+  <h2>In your exam scope</h2>
+  <ul class="drill-list">
+    {% for d in scoped_drills %}
+    <li><a href="{{ url_for('main.question', drill_id=d.id) }}">{{ d.title }}</a>
+      <span class="meta">Grade {{ d.grade }} · Paper {{ d.paper }} · {{ d.topic }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
