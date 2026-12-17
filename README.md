@@ -22,24 +22,51 @@ Also in the app:
 
 Sources and licences: see [SOURCES.md](SOURCES.md). Every drill is marked awaiting a teacher check (`checked=False` in `curriculum.py`).
 
-## Run it
+## Run it on your laptop (no internet, no AI, no cost)
+
+Ledger drills runs entirely on one computer. It uses no AI service, no paid hosting and nothing from the internet while it runs.
+
+**You need:** Python 3.10 or newer from [python.org](https://www.python.org/downloads/). On Windows, tick "Add python.exe to PATH" when you install it.
+
+**Start it:**
+
+1. Download this project (green **Code** button, then **Download ZIP**) and unzip it.
+2. Open the folder and start it:
+   - **Windows:** double-click `start.bat`
+   - **Mac:** double-click `start.command` (the first time, right-click it and choose **Open**)
+   - **Linux:** run `./start.sh`
+3. The first start sets things up and needs internet once, for about a minute. After that it starts offline.
+4. Your browser opens at http://localhost:5000. Keep the black window open while you use the app, and close it to stop.
+
+**Use one laptop for a whole class:** start it with `start.bat --lan` (Windows) or `./start.sh --lan` (Mac and Linux). The window shows an address such as `http://192.168.1.20:5000`. Learners on the same Wi-Fi type that address into their browser. If they can't connect, allow Python through the laptop's firewall when it asks.
+
+**Your data:** accounts, classes, results and teacher templates are all saved in the `data` folder inside the project folder.
+
+- **Back up:** stop the app, then copy the `data` folder to a USB stick or cloud drive.
+- **Restore or move to a new laptop:** put the `data` folder back in the same place and start the app.
+- Keep the `data` folder private. It holds learners' names, email addresses and the key that signs sign-ins.
+
+**Install on a laptop with no internet at all:** on a computer that has internet, open a terminal in the project folder and run `pip download -r requirements.txt -d wheels`. This makes a `wheels` folder. Copy the whole project folder to the offline laptop, and the start script installs from `wheels` with no internet.
+
+## For developers
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
-SECRET_KEY=dev flask --app wsgi run
+python run_local.py            # or: SECRET_KEY=dev flask --app wsgi run
 pytest -q
 ```
 
-Settings (environment variables):
+Settings (environment variables; `run_local.py` sets the first three for you):
 
 | Name | Default | What it does |
 |---|---|---|
-| `SECRET_KEY` | none, required | Signs sessions and CSRF tokens |
-| `DATABASE_PATH` | `instance/ledger.db` | SQLite file for users, classes and attempts |
-| `TEMPLATES_DIR` | `instance/templates` | Where teacher templates are saved as JSON |
+| `SECRET_KEY` | generated into `data/secret_key` | Signs sessions and CSRF tokens |
+| `DATABASE_PATH` | `data/ledger.db` | SQLite file for users, classes and attempts |
+| `TEMPLATES_DIR` | `data/templates` | Where teacher templates are saved as JSON |
+| `LEDGER_DATA_DIR` | `data` | Puts the whole data folder somewhere else |
 
-On a host with a temporary disk (such as Render's free plan) the SQLite file and templates are lost on each deploy, so set both paths to a persistent disk before real use.
+`render.yaml` can still put a free demo online, but a free host's disk is wiped on each deploy, so saved accounts don't last there.
 
 ## Layout
 
@@ -55,7 +82,8 @@ ledgerdrills/        pure Python, no Flask
   drills/            one module per drill, found automatically; _*.py are helpers
 app/                 Flask app: drills, mock papers, sign-in (auth), learner, teacher, db
 tests/               pytest and Hypothesis tests
-render.yaml          Render web service
+run_local.py         offline launcher; start.bat, start.command, start.sh wrap it
+render.yaml          optional online demo (Render)
 ```
 
 ## Adding a drill
