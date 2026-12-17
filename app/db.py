@@ -19,7 +19,9 @@ CREATE TABLE IF NOT EXISTS users (
     name TEXT NOT NULL,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('learner', 'teacher')),
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    is_admin INTEGER NOT NULL DEFAULT 0,
+    approved INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS classes (
     id INTEGER PRIMARY KEY,
@@ -103,6 +105,22 @@ def _close_db(_exc=None) -> None:
         db.close()
 
 
+def _upgrade(conn: sqlite3.Connection) -> None:
+    """Add the admin columns to a database made before they existed.
+
+    On such a database the earliest teacher becomes the admin, so it stays usable.
+    """
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+    if "is_admin" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0")
+    if "approved" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN approved INTEGER NOT NULL DEFAULT 1")
+    if not conn.execute("SELECT 1 FROM users WHERE is_admin = 1").fetchone():
+        conn.execute("UPDATE users SET is_admin = 1, approved = 1 WHERE id = "
+                     "(SELECT id FROM users WHERE role = 'teacher' ORDER BY id LIMIT 1)")
+    conn.commit()
+
+
 def init_app(app: Flask) -> None:
     path = app.config.get("DATABASE_PATH") or os.environ.get("DATABASE_PATH")
     if not path and app.config.get("TESTING"):
@@ -114,5 +132,6 @@ def init_app(app: Flask) -> None:
     os.makedirs(folder, exist_ok=True)
     with _connect(path) as conn:
         conn.executescript(SCHEMA)
+        _upgrade(conn)
     conn.close()
     app.teardown_appcontext(_close_db)

@@ -20,8 +20,11 @@ def load_user() -> None:
     g.user = None
     uid = session.get("user_id")
     if uid is not None:
-        g.user = get_db().execute("SELECT id, email, name, role FROM users WHERE id = ?", (uid,)).fetchone()
-        if g.user is None:
+        g.user = get_db().execute(
+            "SELECT id, email, name, role, is_admin, approved FROM users WHERE id = ?", (uid,)
+        ).fetchone()
+        if g.user is None or not g.user["approved"]:
+            g.user = None
             session.clear()
 
 
@@ -69,15 +72,26 @@ def signup():
             errors.append("Choose learner or teacher.")
         if not errors:
             db = get_db()
+            # The first teacher runs this copy of the app; later teachers wait for their approval.
+            first_teacher = role == "teacher" and not db.execute(
+                "SELECT 1 FROM users WHERE is_admin = 1").fetchone()
+            approved = role == "learner" or first_teacher
             try:
                 cur = db.execute(
-                    "INSERT INTO users (email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)",
-                    (email, name, generate_password_hash(password), role, now()),
+                    "INSERT INTO users (email, name, password_hash, role, created_at, is_admin, approved)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (email, name, generate_password_hash(password), role, now(),
+                     int(first_teacher), int(approved)),
                 )
                 db.commit()
             except sqlite3.IntegrityError:
                 errors.append("An account with that email already exists. Sign in instead.")
             else:
+                if not approved:
+                    flash("Your teacher account is waiting for the admin to approve it.")
+                    return redirect(url_for("auth.signin"))
+                if first_teacher:
+                    flash("You are the admin: you approve other teachers and can reset passwords.")
                 session.clear()
                 session["user_id"] = cur.lastrowid
                 return redirect(_home_for(role))
@@ -89,9 +103,13 @@ def signin():
     error = None
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
-        row = get_db().execute("SELECT id, password_hash, role FROM users WHERE email = ?", (email,)).fetchone()
+        row = get_db().execute(
+            "SELECT id, password_hash, role, approved FROM users WHERE email = ?", (email,)
+        ).fetchone()
         if row is None or not check_password_hash(row["password_hash"], request.form.get("password", "")):
             error = "Email or password is incorrect."
+        elif not row["approved"]:
+            error = "Your teacher account is waiting for the admin to approve it."
         else:
             session.clear()
             session["user_id"] = row["id"]

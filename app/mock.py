@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 import secrets
 
-from flask import (Blueprint, abort, current_app, g, redirect, render_template, request,
+from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template, request,
                    url_for)
 
 from ledgerdrills import templates as tpl
@@ -199,6 +199,18 @@ def tpl_save():
     except tpl.TemplateError as exc:
         return _editor(values, exc.errors, status=400)
     return redirect(url_for("mock.tpl_edit", slug=drill.template["slug"], saved=drill.id))
+
+
+@bp.post("/teach/templates/<slug>/delete")
+def tpl_delete(slug: str):
+    try:
+        removed = tpl.delete(current_app.config["TEMPLATES_DIR"], slug)
+    except tpl.TemplateError:
+        abort(404)
+    if not removed:
+        abort(404)
+    flash("Template deleted. Learners' saved results for it are kept.")
+    return redirect(url_for("mock.tpl_list"))
 
 
 @bp.post("/teach/templates/preview")
