@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Results: Grade {{ paper.grade }} Paper {{ paper.paper }} mock · Ledger drills{% endblock %}
+{% block content %}
+<p class="crumb">Mock paper · Grade {{ paper.grade }} · Paper {{ paper.paper }} · Paper number {{ paper.seed }}</p>
+<h1>Your mark: {{ result.awarded }} / {{ result.available }}</h1>
+
+<table class="results summary">
+  <thead><tr><th>Question</th><th>Marks</th></tr></thead>
+  <tbody>
+  {% for s in paper.sections %}
+    <tr><td>Question {{ s.number }}: {{ s.topic }}</td><td>{{ totals[s.number][0] }} / {{ totals[s.number][1] }}</td></tr>
+  {% endfor %}
+    <tr><th scope="row">Paper total</th><th>{{ result.awarded }} / {{ result.available }}</th></tr>
+  </tbody>
+</table>
+
+{% for o in result.outcomes %}{% set q = o.item.question %}
+<section class="paper-item">
+  <h2>{{ o.item.number }} {{ q.title }}: {{ o.result.awarded }} / {{ o.result.available }}</h2>
+  <table class="results">
+    <thead><tr><th>Item</th><th>Marks</th><th>Your answer</th><th>Expected</th><th>Feedback</th></tr></thead>
+    <tbody>
+    {% for item in o.result.items %}{% set full = item.awarded == item.available %}
+      <tr class="{{ 'ok' if full else 'bad' }}">
+        <td data-label="Item">{{ item.label }}</td>
+        <td data-label="Marks"><span class="mark" aria-label="{{ 'correct' if full else 'incorrect' }}">{{ '✓' if full else '✗' }}</span> {{ item.awarded }} / {{ item.available }}</td>
+        <td data-label="Your answer">{{ item.given or '(blank)' }}</td>
+        <td data-label="Expected">{{ item.expected }}</td>
+        <td data-label="Feedback">{% for code in item.codes %}<div class="msg">{{ messages.get(code, code) }}</div>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if q.notes %}<div class="notes"><h3>Worked solution</h3><p>{{ q.notes }}</p></div>{% endif %}
+  {% if q.source %}<p class="meta">{{ q.source }}</p>{% endif %}
+</section>
+{% endfor %}
+
+<div class="actions">
+  <a class="btn primary" href="{{ url_for('mock.paper_page', grade=paper.grade, paper=paper.paper, seed=paper.seed) }}">Try the same paper again</a>
+  <a class="btn" href="{{ url_for('mock.paper_page', grade=paper.grade, paper=paper.paper) }}">New paper</a>
+</div>
+{% endblock %}

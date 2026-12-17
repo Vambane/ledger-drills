@@ -32,6 +32,8 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(bp)
     for module in (auth, learner, teacher):
         app.register_blueprint(module.bp)
+    from .mock import bp as mock_bp
+    app.register_blueprint(mock_bp)
 
     from ledgerdrills.curriculum import CAPS
 
