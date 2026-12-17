@@ -134,7 +134,7 @@ thead th {
 .facts { margin-bottom: 1.25rem; }
 .facts th { width: 55%; font-weight: 500; color: var(--muted); }
 .facts td { font-weight: 600; }
-tbody tr:nth-child(even) td { background: #fbfbf9; }
+tbody tr:nth-child(even) > * { background: #fbfbf9; }
 .facts td, .results td[data-label="Marks"], .results td[data-label="Your answer"],
 .results td[data-label="Expected"], .results td[data-label="Score"] { white-space: nowrap; }
 
