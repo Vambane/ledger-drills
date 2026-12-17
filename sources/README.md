@@ -4,7 +4,7 @@
 
 ## Rules
 
-- The repo is public. Past papers, memos and exam guidelines are "Copyright reserved", so they are **linked, never committed**. Downloaded copies go in `sources/cache/`, which git ignores.
+- The repo is public. Past papers, memos and exam guidelines are "Copyright reserved", so they are **linked, never committed**. Downloaded copies are kept outside the repo (in the project's shared folder), never in git.
 - Mind the Gap is CC BY-NC-SA 3.0: anything adapted from it credits the DBE, stays non-commercial and is shared under the same licence.
 - Drills use generated figures. No question text is copied; past papers are used to check format, method and mark allocation.
 
@@ -14,12 +14,12 @@
 2. Every extracted figure is checked against the memo's totals before it is used, because a misread number would break marking.
 3. `status` says what each file was used for, and what is still to check.
 
-The build environment on 17 December 2026 could not download from education.gov.za directly, so the first check (Paper 2 November 2024, Question 2) was made from a web copy. Downloads and full extraction follow once that host is reachable.
+All 11 documents were downloaded from www.education.gov.za on 17 December 2026 and read as digital PDFs. None needed OCR (two Mind the Gap pages are blank).
 
 ## Checks so far
 
 | Drill | Past paper | Finding |
 | --- | --- | --- |
-| g12 inventory valuation | NSC P2 Nov 2024, Q2 | Same methods (weighted average and FIFO) and same targets (unit cost, closing stock value). The memo gives method marks for one part correct and splits marks between numerator and denominator; the drill marks each figure with own-figure credit, so finer method marks are still to add. |
-| g11 partnership appropriation | none yet | NSC papers are Grade 12 only; Grade 11 is set by provinces. |
-| g10 general journal | none yet | As above, Grade 10 papers are provincial. |
+| g12 inventory valuation | NSC P2 Nov 2024, Q2; Mind the Gap ch. 6 | Marks now follow the memo: numerator 2, denominator 2, unit cost 1 (one part correct), weighted-average closing stock 2 method marks, FIFO split into last purchase 2 and earlier purchase 2 plus total 1. Following Mind the Gap, the drill also asks cost of sales and gross profit under FIFO, and multiplies the rounded unit cost by units on hand. Not yet drilled: specific identification, carriage and customs duties in stock cost. CAPS term 2, Paper 2 confirmed. |
+| g11 partnership appropriation | CAPS | CAPS places partnerships (salaries, interest on capital, appropriation) in Grade 11 term 1. NSC papers and Mind the Gap are Grade 12 only. |
+| g10 general journal | CAPS | CAPS places the General Journal of a sole trader in Grade 10 term 1. Grade 10 papers are provincial. |

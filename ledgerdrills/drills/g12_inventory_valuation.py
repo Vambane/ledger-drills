@@ -53,40 +53,87 @@ class InventoryValuationDrill:
         layers = list(zip(units, costs))
         total_units = sum(units)
         total_cost = Decimal(sum(u * c for u, c in layers))
-        closing_units = rng.randrange(10, units[-1] + units[-2] + 1)  # may span two layers
+        # as in NSC P2 Nov 2024 Q2.1.3: FIFO closing stock always spans the last two purchases
+        closing_units = rng.randrange(units[-1] + 1, units[-1] + units[-2])
         sold = total_units - closing_units
+        d1, d2, d3 = rng.choice(PURCHASE_DATES)
         price = int(costs[-1] * rng.choice([1.35, 1.4, 1.5, 1.6, 1.75])) // 10 * 10
         sales = Decimal(sold * price)
 
-        closing_wa = money(total_cost * closing_units / total_units)
+        unit_cost_wa = money(total_cost / total_units)
+        # memo and Mind the Gap both multiply the (rounded) unit cost by the units on hand
+        closing_wa = money(unit_cost_wa * closing_units)
         closing_fifo = fifo_closing(layers, closing_units)
+        newest_units, newest_cost = layers[-1]
+        older_units = closing_units - newest_units
+        fifo_newest = Decimal(newest_units * newest_cost)
+        fifo_older = Decimal(older_units * layers[-2][1])
         cos_wa = total_cost - closing_wa
         gp_wa = sales - cos_wa
+        cos_fifo = total_cost - closing_fifo
+        gp_fifo = sales - cos_fifo
+
+        def val(v, key, model):
+            x = v.get(key)
+            return model if x is None else x
+
+        def c_unit(v):  # one part correct: learner's numerator / denominator
+            u = val(v, "units_available", Decimal(total_units))
+            return money(val(v, "cost_available", total_cost) / u)
+
+        def c_closing_wa(v):  # two method marks: 2.1.1 x units on hand
+            return money(val(v, "unit_cost_wa", unit_cost_wa) * closing_units)
+
+        def c_fifo(v):  # one part correct: both parts added
+            return val(v, "fifo_newest", fifo_newest) + val(v, "fifo_older", fifo_older)
 
         def c_cos(v):
-            x = v.get("closing_wa")
-            return total_cost - (closing_wa if x is None else x)
+            return val(v, "cost_available", total_cost) - val(v, "closing_wa", closing_wa)
 
         def c_gp(v):
-            x = v.get("cost_of_sales_wa")
-            return sales - (cos_wa if x is None else x)
+            return sales - val(v, "cost_of_sales_wa", cos_wa)
 
+        def c_cos_fifo(v):
+            return val(v, "cost_available", total_cost) - val(v, "closing_fifo", closing_fifo)
+
+        def c_gp_fifo(v):
+            return sales - val(v, "cost_of_sales_fifo", cos_fifo)
+
+        # Mark split follows the NSC P2 Nov 2024 marking guideline, Q2.1.1 and Q2.1.3:
+        # numerator 2, denominator 2, answer 1 (one part correct); FIFO last purchase 2,
+        # earlier purchase 2 (units must add up to units on hand), total 1.
         specs = [
-            FieldSpec("closing_wa", "Closing stock: weighted average", closing_wa,
-                      tolerance=Decimal("1.00")),
-            FieldSpec("closing_fifo", "Closing stock: FIFO", closing_fifo),
+            FieldSpec("cost_available", "Weighted average: total cost of goods available",
+                      total_cost, marks=2),
+            FieldSpec("units_available", "Weighted average: total units available",
+                      Decimal(total_units), marks=2),
+            FieldSpec("unit_cost_wa", "Weighted average cost of one unit", unit_cost_wa,
+                      compute=c_unit, tolerance=Decimal("0.01")),
+            FieldSpec("closing_wa", "Closing stock: weighted average", closing_wa, marks=2,
+                      compute=c_closing_wa, tolerance=Decimal("1.00")),
+            FieldSpec("fifo_newest", f"FIFO: units from the {d3} purchase x cost",
+                      fifo_newest, marks=2),
+            FieldSpec("fifo_older", f"FIFO: remaining units from the {d2} purchase x cost",
+                      fifo_older, marks=2),
+            FieldSpec("closing_fifo", "Closing stock: FIFO (both parts added)", closing_fifo,
+                      compute=c_fifo),
             FieldSpec("cost_of_sales_wa", "Cost of sales: weighted average", cos_wa,
-                      compute=c_cos),
+                      compute=c_cos, tolerance=Decimal("1.00")),
             FieldSpec("gross_profit_wa", "Gross profit: weighted average", gp_wa,
-                      compute=c_gp),
+                      compute=c_gp, tolerance=Decimal("1.00")),
+            # Mind the Gap (DBE 2014), chapter 6 worked example: closing stock, cost of sales
+            # and gross profit under both FIFO and weighted average.
+            FieldSpec("cost_of_sales_fifo", "Cost of sales: FIFO", cos_fifo,
+                      compute=c_cos_fifo),
+            FieldSpec("gross_profit_fifo", "Gross profit: FIFO", gp_fifo, compute=c_gp_fifo),
         ]
-        d1, d2, d3 = rng.choice(PURCHASE_DATES)
         q = Question(
             drill_id=self.id, seed=seed, title=self.title, grade=self.grade,
             paper=self.paper, topic=self.topic,
             instructions=(f"{business} sells one product: {items}. The financial year ended "
                           "28 February 2027. All units not on hand at year end were sold. "
-                          "Calculate the amounts below. Round to the nearest cent."),
+                          "Calculate the amounts below, showing the FIFO closing stock in its two parts. "
+                          "Round to the nearest cent."),
             facts=[
                 ("Opening stock (1 March 2026)", f"{units[0]} units at {fmt(Decimal(costs[0]))} each"),
                 (f"Purchases {d1}", f"{units[1]} units at {fmt(Decimal(costs[1]))} each"),

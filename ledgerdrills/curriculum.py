@@ -27,5 +27,6 @@ CAPS: dict[str, CapsPlacement] = {
         "appropriation of profit", ("caps-accounting-fet",)),
     "g12-inventory-valuation": CapsPlacement(
         12, 2, 2, "Inventory systems: FIFO and weighted average",
-        ("caps-accounting-fet", "mtg-accounting-gr12")),
+        ("caps-accounting-fet", "mtg-accounting-gr12", "exam-guidelines-gr12-2021",
+         "atp-accounting-gr12-2021", "nsc-2024-nov-p2-mg")),
 }
