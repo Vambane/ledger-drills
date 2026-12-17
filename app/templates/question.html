@@ -49,7 +49,11 @@
     {% for key, label in q.fields %}
     <label class="field-row">
       <span>{{ label }}</span>
+      {% if key in q.choices %}
+      <select name="{{ key }}"><option value="">Choose</option>{% for opt in q.choices[key] %}<option>{{ opt }}</option>{% endfor %}</select>
+      {% else %}
       <input type="text" name="{{ key }}" inputmode="decimal" placeholder="R">
+      {% endif %}
     </label>
     {% endfor %}
   </div>

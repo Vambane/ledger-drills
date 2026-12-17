@@ -1,6 +1,6 @@
 """CAPS placement and source of truth for every drill.
 
-Every drill must have an entry here. `checked` stays False until a teacher has
+Every drill must have a placement. New drill modules call place() themselves. `checked` stays False until a teacher has
 checked the drill's accounting against the DBE sources listed in SOURCES.md.
 """
 from __future__ import annotations
@@ -30,3 +30,11 @@ CAPS: dict[str, CapsPlacement] = {
         ("caps-accounting-fet", "mtg-accounting-gr12", "exam-guidelines-gr12-2021",
          "atp-accounting-gr12-2021", "nsc-2024-nov-p2-mg")),
 }
+
+
+def place(drill_id: str, placement: CapsPlacement) -> CapsPlacement:
+    """Record a drill's CAPS placement. Called by each drill module at import."""
+    if drill_id in CAPS and CAPS[drill_id] != placement:
+        raise ValueError(f"conflicting CAPS placement for {drill_id}")
+    CAPS[drill_id] = placement
+    return placement

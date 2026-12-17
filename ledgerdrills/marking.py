@@ -24,6 +24,7 @@ WRONG_ACCOUNT = "WRONG_ACCOUNT"
 TRANSPOSITION = "TRANSPOSITION"    # digits swapped, e.g. 1 254 vs 1 524 (difference divisible by 9)
 WRONG_AMOUNT = "WRONG_AMOUNT"
 OMITTED = "OMITTED"                # blank or unreadable
+WRONG_OPTION = "WRONG_OPTION"      # drop-down answer not the correct option
 
 MESSAGES = {
     CORRECT: "Correct.",
@@ -32,6 +33,7 @@ MESSAGES = {
     WRONG_ACCOUNT: "Wrong account.",
     TRANSPOSITION: "Looks like two digits are swapped.",
     WRONG_AMOUNT: "Wrong amount.",
+    WRONG_OPTION: "Not the correct option.",
     OMITTED: "Not answered.",
 }
 
@@ -176,5 +178,20 @@ def mark_fields(specs: list[FieldSpec], answers: dict[str, str]) -> MarkResult:
                 item.awarded, item.codes = spec.marks, [OWN_FIGURE]
             else:
                 item.codes = [_amount_code(raw, value, money(spec.model))]
+        items.append(item)
+    return MarkResult(items)
+
+
+def mark_choices(model: dict[str, tuple[str, str, int]], answers: dict[str, str]) -> MarkResult:
+    """Mark drop-down answers. model maps key -> (label, correct option, marks)."""
+    answers = answers or {}
+    items: list[ItemResult] = []
+    for key, (label, correct, marks) in model.items():
+        given = str(answers.get(key) or "").strip()
+        item = ItemResult(key=key, label=label, awarded=0, available=marks, expected=correct, given=given)
+        if given == correct:
+            item.awarded, item.codes = marks, [CORRECT]
+        else:
+            item.codes = [OMITTED if not given else WRONG_OPTION]
         items.append(item)
     return MarkResult(items)

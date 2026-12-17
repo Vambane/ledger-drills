@@ -23,7 +23,11 @@ class Question:
     accounts: list[str] = field(default_factory=list)       # account ids offered
     # form == "fields": named amount inputs in order
     fields: list[tuple[str, str]] = field(default_factory=list)  # (key, label)
+    # a field key listed here renders as a drop-down of these options, not an amount box
+    choices: dict[str, list[str]] = field(default_factory=dict)
     model_answer: list[tuple[str, str]] = field(default_factory=list)  # shown after marking
+    notes: str = ""            # short worked solution or method note shown after marking
+    source: str = ""           # e.g. "Method follows Mind the Gap Gr 12 (DBE, CC BY-NC-SA)"
 
 
 class Drill(Protocol):

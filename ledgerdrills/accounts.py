@@ -21,11 +21,12 @@ class Account:
     id: str
     name: str
     kind: Kind
+    debit_normal: bool = False   # contra-equity (drawings) or contra-income accounts
 
     @property
     def normal_side(self) -> str:
         """'debit' or 'credit'. Drawings is equity but debit-normal."""
-        if self.kind in DEBIT_NORMAL or self.id == "drawings":
+        if self.kind in DEBIT_NORMAL or self.debit_normal:
             return "debit"
         return "credit"
 
@@ -41,7 +42,7 @@ _ACCOUNTS = [
     Account("creditors_control", "Creditors control", Kind.LIABILITY),
     Account("loan", "Loan", Kind.LIABILITY),
     Account("capital", "Capital", Kind.EQUITY),
-    Account("drawings", "Drawings", Kind.EQUITY),
+    Account("drawings", "Drawings", Kind.EQUITY, debit_normal=True),
     Account("sales", "Sales", Kind.INCOME),
     Account("interest_income", "Interest income", Kind.INCOME),
     Account("rent_income", "Rent income", Kind.INCOME),
@@ -58,3 +59,11 @@ CHART: dict[str, Account] = {a.id: a for a in _ACCOUNTS}
 
 def get(account_id: str) -> Account:
     return CHART[account_id]
+
+
+def add_accounts(*accounts: Account) -> None:
+    """Add accounts a drill module needs. Same id with different details is an error."""
+    for acc in accounts:
+        if acc.id in CHART and CHART[acc.id] != acc:
+            raise ValueError(f"conflicting account {acc.id}")
+        CHART[acc.id] = acc
