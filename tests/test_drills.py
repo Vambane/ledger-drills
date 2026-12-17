@@ -74,7 +74,9 @@ def test_inventory_figures(seed):
     # closing stock spans the last two purchases, as in the NSC memo
     newest = f["layers"][-1][0]
     assert newest < f["closing_units"] < newest + f["layers"][-2][0]
-    assert v["fifo_newest"] + v["fifo_older"] == v["closing_fifo"]
+    assert v["fifo_newest_units"] + v["fifo_older_units"] == f["closing_units"]
+    assert (v["fifo_newest_units"] * v["fifo_newest_cost"]
+            + v["fifo_older_units"] * v["fifo_older_cost"]) == v["closing_fifo"]
     assert v["cost_available"] == f["total_cost"]
     assert v["closing_fifo"] + v["cost_of_sales_fifo"] == f["total_cost"]
     assert v["gross_profit_fifo"] == f["sales"] - v["cost_of_sales_fifo"]

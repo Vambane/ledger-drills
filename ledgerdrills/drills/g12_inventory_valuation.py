@@ -66,8 +66,6 @@ class InventoryValuationDrill:
         closing_fifo = fifo_closing(layers, closing_units)
         newest_units, newest_cost = layers[-1]
         older_units = closing_units - newest_units
-        fifo_newest = Decimal(newest_units * newest_cost)
-        fifo_older = Decimal(older_units * layers[-2][1])
         cos_wa = total_cost - closing_wa
         gp_wa = sales - cos_wa
         cos_fifo = total_cost - closing_fifo
@@ -84,8 +82,14 @@ class InventoryValuationDrill:
         def c_closing_wa(v):  # two method marks: 2.1.1 x units on hand
             return money(val(v, "unit_cost_wa", unit_cost_wa) * closing_units)
 
-        def c_fifo(v):  # one part correct: both parts added
-            return val(v, "fifo_newest", fifo_newest) + val(v, "fifo_older", fifo_older)
+        def c_older_units(v):  # method mark: both quantities must add up to units on hand
+            return closing_units - val(v, "fifo_newest_units", Decimal(newest_units))
+
+        def c_fifo(v):  # one part correct: learner's units x costs, both parts added
+            return (val(v, "fifo_newest_units", Decimal(newest_units))
+                    * val(v, "fifo_newest_cost", Decimal(newest_cost))
+                    + val(v, "fifo_older_units", Decimal(older_units))
+                    * val(v, "fifo_older_cost", Decimal(layers[-2][1])))
 
         def c_cos(v):
             return val(v, "cost_available", total_cost) - val(v, "closing_wa", closing_wa)
@@ -100,8 +104,9 @@ class InventoryValuationDrill:
             return sales - val(v, "cost_of_sales_fifo", cos_fifo)
 
         # Mark split follows the NSC P2 Nov 2024 marking guideline, Q2.1.1 and Q2.1.3:
-        # numerator 2, denominator 2, answer 1 (one part correct); FIFO last purchase 2,
-        # earlier purchase 2 (units must add up to units on hand), total 1.
+        # numerator 2, denominator 2, answer 1 (one part correct); FIFO units and unit cost
+        # 1 mark each per purchase (earlier units are a method mark: must add up to units
+        # on hand), total 1 (learner's own units x costs).
         specs = [
             FieldSpec("cost_available", "Weighted average: total cost of goods available",
                       total_cost, marks=2),
@@ -111,16 +116,20 @@ class InventoryValuationDrill:
                       compute=c_unit, tolerance=Decimal("0.01")),
             FieldSpec("closing_wa", "Closing stock: weighted average", closing_wa, marks=2,
                       compute=c_closing_wa, tolerance=Decimal("1.00")),
-            FieldSpec("fifo_newest", f"FIFO: units from the {d3} purchase x cost",
-                      fifo_newest, marks=2),
-            FieldSpec("fifo_older", f"FIFO: remaining units from the {d2} purchase x cost",
-                      fifo_older, marks=2),
+            FieldSpec("fifo_newest_units", f"FIFO: units from the {d3} purchase",
+                      Decimal(newest_units)),
+            FieldSpec("fifo_newest_cost", f"FIFO: unit cost of the {d3} purchase",
+                      Decimal(newest_cost)),
+            FieldSpec("fifo_older_units", f"FIFO: remaining units from the {d2} purchase",
+                      Decimal(older_units), compute=c_older_units),
+            FieldSpec("fifo_older_cost", f"FIFO: unit cost of the {d2} purchase",
+                      Decimal(layers[-2][1])),
             FieldSpec("closing_fifo", "Closing stock: FIFO (both parts added)", closing_fifo,
                       compute=c_fifo),
             FieldSpec("cost_of_sales_wa", "Cost of sales: weighted average", cos_wa,
-                      compute=c_cos, tolerance=Decimal("1.00")),
+                      compute=c_cos),
             FieldSpec("gross_profit_wa", "Gross profit: weighted average", gp_wa,
-                      compute=c_gp, tolerance=Decimal("1.00")),
+                      compute=c_gp),
             # Mind the Gap (DBE 2014), chapter 6 worked example: closing stock, cost of sales
             # and gross profit under both FIFO and weighted average.
             FieldSpec("cost_of_sales_fifo", "Cost of sales: FIFO", cos_fifo,
