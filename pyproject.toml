@@ -1,0 +1,12 @@
+[project]
+name = "ledgerdrills"
+version = "0.1.0"
+description = "CAPS Accounting practice (Grades 10 to 12) with fresh figures and auto-marking"
+requires-python = ">=3.11"
+dependencies = ["flask>=3.0", "flask-wtf>=1.2", "gunicorn>=22"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "hypothesis>=6"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
