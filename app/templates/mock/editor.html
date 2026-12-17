@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Edit template · Ledger drills{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('mock.tpl_list') }}">Drill templates</a></p>
+<h1>{{ v.title or "New template" }}</h1>
+{% if saved %}<p class="score">Saved. Learners can now open it as a drill.</p>{% endif %}
+{% if errors %}<ul class="errors">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+
+<form method="post" action="{{ url_for('mock.tpl_save') }}" id="tpl-form" class="answer" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid fields">
+    <label class="field-row"><span>Short name (a-z, 0-9, hyphens)</span><input name="slug" value="{{ v.slug }}" required pattern="[a-z0-9][a-z0-9-]{1,38}[a-z0-9]"></label>
+    <label class="field-row"><span>Title</span><input name="title" value="{{ v.title }}" required></label>
+    <label class="field-row"><span>Topic</span><input name="topic" value="{{ v.topic }}"></label>
+    <label class="field-row"><span>Grade</span><select name="grade">{% for g in (10, 11, 12) %}<option {{ 'selected' if v.grade|string == g|string }}>{{ g }}</option>{% endfor %}</select></label>
+    <label class="field-row"><span>Paper</span><select name="paper">{% for p in (1, 2) %}<option {{ 'selected' if v.paper|string == p|string }}>{{ p }}</option>{% endfor %}</select></label>
+    <label class="field-row"><span>Term</span><select name="term">{% for t in (1, 2, 3, 4) %}<option {{ 'selected' if v.term|string == t|string }}>{{ t }}</option>{% endfor %}</select></label>
+    <label class="field-row"><span>Instructions (optional)</span><textarea name="instructions" rows="2">{{ v.instructions }}</textarea></label>
+    <label class="field-row"><span>Worked-solution notes (optional)</span><textarea name="notes" rows="2">{{ v.notes }}</textarea></label>
+  </div>
+
+  <h2>Amounts</h2>
+  <p class="meta">Name each changing amount, then write it in a transaction as {name}, for example R{a}.</p>
+  <div class="grid">
+    {% for j in range(ph_rows) %}
+    <div class="grid-row">
+      <label><span class="cell-label">Name</span><input name="ph_name_{{ j }}" value="{{ v['ph_name_%d' % j] }}" size="6"></label>
+      <label><span class="cell-label">From R</span><input name="ph_min_{{ j }}" value="{{ v['ph_min_%d' % j] }}" inputmode="numeric" size="8"></label>
+      <label><span class="cell-label">To R</span><input name="ph_max_{{ j }}" value="{{ v['ph_max_%d' % j] }}" inputmode="numeric" size="8"></label>
+      <label><span class="cell-label">Step</span><input name="ph_step_{{ j }}" value="{{ v['ph_step_%d' % j] }}" inputmode="numeric" size="6"></label>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2>Transactions</h2>
+  <div class="grid journal">
+    <div class="grid-head"><span>Transaction text</span><span>Debit</span><span>Credit</span><span>Amount is</span></div>
+    {% for i in range(tx_rows) %}
+    <div class="grid-row">
+      <label><span class="cell-label">Text</span><input name="tx_text_{{ i }}" value="{{ v['tx_text_%d' % i] }}" aria-label="Transaction {{ i + 1 }} text"></label>
+      {% for side in ("debit", "credit") %}{% set cur = v['tx_%s_%d' % (side, i)] %}
+      <label><span class="cell-label">{{ side|capitalize }}</span>
+        <select name="tx_{{ side }}_{{ i }}" aria-label="{{ side|capitalize }} account for transaction {{ i + 1 }}">
+          <option value=""></option>
+          {% for aid, name in accounts %}<option value="{{ aid }}" {{ 'selected' if aid == cur }}>{{ name }}</option>{% endfor %}
+        </select></label>
+      {% endfor %}
+      <label><span class="cell-label">Amount is</span><input name="tx_amount_{{ i }}" value="{{ v['tx_amount_%d' % i] }}" size="6" placeholder="a"></label>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2>Preview</h2>
+  <label>Sample seed <input name="preview_seed" value="{{ v.preview_seed or 1 }}" inputmode="numeric" size="6"></label>
+  <div id="preview" aria-live="polite">{% include "mock/_preview.html" %}</div>
+
+  <div class="actions"><button type="submit" class="btn primary">Save template</button></div>
+</form>
+<script>
+(function () {
+  var form = document.getElementById("tpl-form"), box = document.getElementById("preview"), t;
+  form.addEventListener("input", function () {
+    clearTimeout(t);
+    t = setTimeout(function () {
+      fetch("{{ url_for('mock.tpl_preview') }}", {method: "POST", body: new FormData(form)})
+        .then(function (r) { return r.text(); })
+        .then(function (html) { box.innerHTML = html; });
+    }, 400);
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% if preview_errors %}
+<ul class="errors">{% for e in preview_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+{% elif q %}
+<h3>{{ q.title }} <span class="meta">(sample figures, seed {{ q.seed }})</span></h3>
+<div class="instructions">{{ q.instructions }}</div>
+<ol>{% for t in q.transactions %}<li>{{ t }}</li>{% endfor %}</ol>
+<table class="facts model"><tbody>
+{% for label, value in q.model_answer %}<tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}

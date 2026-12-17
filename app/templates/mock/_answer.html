@@ -1,0 +1,52 @@
+{# Answer grid for one question; every field name carries the question's prefix. #}
+{% macro answer_grid(q, prefix, names) %}
+  {% if q.form == "journal" %}
+  <div class="grid journal">
+    <div class="grid-head">
+      <span>Transaction</span><span>Debit</span><span>Credit</span><span>Amount</span>
+    </div>
+    {% for text in q.transactions %}{% set i = loop.index0 %}
+    <div class="grid-row">
+      <div class="txn"><span class="num">{{ loop.index }}.</span> {{ text }}</div>
+      <label><span class="cell-label">Debit</span>
+        <select name="{{ prefix }}debit_{{ i }}" aria-label="Debit account for transaction {{ loop.index }}">
+          <option value=""></option>
+          {% for aid in q.accounts %}<option value="{{ aid }}">{{ names.get(aid, aid) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label><span class="cell-label">Credit</span>
+        <select name="{{ prefix }}credit_{{ i }}" aria-label="Credit account for transaction {{ loop.index }}">
+          <option value=""></option>
+          {% for aid in q.accounts %}<option value="{{ aid }}">{{ names.get(aid, aid) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label><span class="cell-label">Amount</span>
+        <input type="text" name="{{ prefix }}amount_{{ i }}" inputmode="decimal" placeholder="R" aria-label="Amount for transaction {{ loop.index }}">
+      </label>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="grid fields">
+    {% for key, label in q.fields %}
+    <label class="field-row">
+      <span>{{ label }}</span>
+      {% if key in q.choices %}
+      <select name="{{ prefix }}{{ key }}"><option value="">Choose</option>{% for opt in q.choices[key] %}<option>{{ opt }}</option>{% endfor %}</select>
+      {% else %}
+      <input type="text" name="{{ prefix }}{{ key }}" inputmode="decimal" placeholder="R">
+      {% endif %}
+    </label>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro question_head(q) %}
+  {% if q.facts %}
+  <table class="facts"><tbody>
+  {% for label, value in q.facts %}<tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+  <div class="instructions">{{ q.instructions }}</div>
+{% endmacro %}

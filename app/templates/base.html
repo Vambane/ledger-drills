@@ -9,7 +9,7 @@
 <body>
   <header class="site-header">
     <a class="brand" href="{{ url_for('main.index') }}">Ledger drills</a>
-    <nav><a href="{{ url_for('main.index') }}">All drills</a></nav>
+    <nav><a href="{{ url_for('main.index') }}">All drills</a> <a href="{{ url_for('mock.choose') }}">Mock papers</a></nav>
   </header>
   <main class="container">
     {% block content %}{% endblock %}

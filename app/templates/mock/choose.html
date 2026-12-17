@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Mock papers · Ledger drills{% endblock %}
+{% block content %}
+<h1>Mock papers</h1>
+<p>A full paper built from the drills for one grade and paper, in CAPS topic order.
+Grade 12 papers aim at the NSC shape of 150 marks in 2 hours; Grades 10 and 11 are shorter at the same pace.
+The paper number in the address rebuilds exactly the same paper, so a class can sit the same one.</p>
+<table class="results">
+  <thead><tr><th>Grade</th><th>Paper</th><th>Drills available</th><th></th></tr></thead>
+  <tbody>
+  {% for g, target in targets.items() %}{% for p in (1, 2) %}
+    <tr>
+      <td>Grade {{ g }}</td><td>Paper {{ p }} (aim {{ target }} marks)</td><td>{{ counts[(g, p)] }}</td>
+      <td>{% if counts[(g, p)] %}
+        <a class="btn" href="{{ url_for('mock.paper_page', grade=g, paper=p) }}">Start</a>
+        <a class="btn" href="{{ url_for('mock.paper_page', grade=g, paper=p, timer=1) }}">Start with timer</a>
+      {% else %}None yet{% endif %}</td>
+    </tr>
+  {% endfor %}{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

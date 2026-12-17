@@ -28,6 +28,7 @@ def create_app(config: dict | None = None) -> Flask:
 
     from .routes import bp
     app.register_blueprint(bp)
+    from .mock import bp as mock_bp; app.register_blueprint(mock_bp)  # noqa: E702
 
     from ledgerdrills.curriculum import CAPS
 

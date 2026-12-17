@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Drill templates · Ledger drills{% endblock %}
+{% block content %}
+<h1>Drill templates</h1>
+<p>Write your own General Journal drill: transactions with amounts that change every time, marked automatically.</p>
+<p><a class="btn primary" href="{{ url_for('mock.tpl_new') }}">New template</a></p>
+{% if items %}
+<table class="results">
+  <thead><tr><th>Title</th><th>Grade</th><th>Paper</th><th></th></tr></thead>
+  <tbody>
+  {% for t in items %}
+    <tr><td>{{ t.title }}</td><td>{{ t.grade }}</td><td>{{ t.paper }}</td>
+      <td><a class="btn" href="{{ url_for('mock.tpl_edit', slug=t.slug) }}">Edit</a>
+          <a class="btn" href="{{ url_for('main.question', drill_id=prefix ~ t.slug) }}">Try it</a></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p>No templates yet.</p>{% endif %}
+{% endblock %}
