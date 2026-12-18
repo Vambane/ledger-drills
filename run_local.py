@@ -65,7 +65,8 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Run Ledger drills on this computer.")
     parser.add_argument("--lan", action="store_true",
                         help="let other devices on the same network use this computer as the server")
-    parser.add_argument("--port", type=int, default=5000)
+    parser.add_argument("--port", type=int, default=5050,
+                        help="port to use (5000 is taken by AirPlay Receiver on Macs)")
     parser.add_argument("--no-browser", action="store_true", help="don't open the browser")
     args = parser.parse_args(argv)
 
