@@ -39,3 +39,17 @@ def test_pages_load_nothing_from_the_internet():
                 text = open(os.path.join(folder, name), encoding="utf-8").read()
                 # links the reader may click (the licence credit) are fine; loaded assets are not
                 assert not re.search(r'(src=|<link[^>]*href=|url\()["\']?https?://', text), name
+
+
+def test_default_port_avoids_airplay(monkeypatch):
+    """Port 5000 is taken by AirPlay Receiver on Macs, so the default is 5050."""
+    seen = {}
+
+    class FakeApp:
+        def run(self, **kw):
+            seen.update(kw)
+
+    monkeypatch.setattr(run_local, "configure", lambda: "data")
+    monkeypatch.setattr(importlib.import_module("app"), "create_app", lambda: FakeApp())
+    run_local.main(["--no-browser"])
+    assert seen["port"] == 5050 and seen["host"] == "127.0.0.1"
