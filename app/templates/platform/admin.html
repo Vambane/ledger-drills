@@ -1,38 +1,59 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import icon, hero_art, sec_title %}
 {% block title %}Admin · Ledger drills{% endblock %}
 {% block content %}
-<h1>Admin</h1>
-<h2>Teachers waiting for approval</h2>
-{% if pending %}
-<table class="results">
-  <thead><tr><th>Name</th><th>Email</th><th>Signed up</th><th></th></tr></thead>
-  <tbody>
+<section class="page-hero" aria-labelledby="admin-title">
+  <div class="hero-text">
+    <p class="eyebrow">Runs this copy of Ledger drills</p>
+    <h1 id="admin-title">Admin</h1>
+    <p class="lead">Approve new teachers and give anyone a fresh password.</p>
+    <ul class="hero-chips" aria-label="Totals">
+      <li class="hero-chip sun">{{ icon('inbox', 16) }}{{ pending|length }} waiting</li>
+      <li class="hero-chip">{{ icon('users', 16) }}{{ users|length }} account{{ '' if users|length == 1 else 's' }}</li>
+    </ul>
+  </div>
+  {{ hero_art('admin') }}
+</section>
+
+<section aria-labelledby="pending-title">
+  {{ sec_title('Teachers waiting for approval', 'school', id='pending-title') }}
+  <div class="panel">
+  {% if pending %}
+  <ul class="row-list">
   {% for u in pending %}
-    <tr><td>{{ u.name }}</td><td>{{ u.email }}</td><td>{{ u.created_at[:10] }}</td>
-      <td>
+    <li>
+      <span class="avatar" aria-hidden="true">{{ u.name[:1]|upper }}</span>
+      <span class="row-text"><strong>{{ u.name }}</strong><span class="meta">{{ u.email }} · Signed up {{ u.created_at[:10] }}</span></span>
+      <span class="row-end">
         <form class="inline" method="post" action="{{ url_for('admin.approve', user_id=u.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn primary">Approve</button></form>
         <form class="inline" method="post" action="{{ url_for('admin.reject', user_id=u.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn">Remove</button></form>
-      </td></tr>
+      </span>
+    </li>
   {% endfor %}
-  </tbody>
-</table>
-{% else %}<p>No one is waiting.</p>{% endif %}
+  </ul>
+  {% else %}<p class="empty">{{ icon('check', 20) }} No one is waiting.</p>{% endif %}
+  </div>
+</section>
 
-<h2>Reset a password</h2>
-<p>This gives a temporary password that you pass on to the person.</p>
-<table class="results">
-  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr></thead>
-  <tbody>
-  {% for u in users %}
-    <tr><td>{{ u.name }}{% if u.is_admin %} (admin){% endif %}</td><td>{{ u.email }}</td><td>{{ u.role }}</td>
-      <td><form class="inline" method="post" action="{{ url_for('admin.reset', user_id=u.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="btn">Reset password</button></form></td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+<section aria-labelledby="reset-title">
+  {{ sec_title('Reset a password', 'key', id='reset-title') }}
+  <p class="sec-lead">This gives a temporary password that you pass on to the person.</p>
+  <div class="panel">
+  <table class="results">
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr><td data-label="Name">{{ u.name }}{% if u.is_admin %} <span class="pill brand">admin</span>{% endif %}</td><td data-label="Email">{{ u.email }}</td><td data-label="Role"><span class="pill">{{ u.role }}</span></td>
+        <td><form class="inline" method="post" action="{{ url_for('admin.reset', user_id=u.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn">Reset password</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
 {% endblock %}

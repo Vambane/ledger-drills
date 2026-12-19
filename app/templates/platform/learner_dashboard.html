@@ -1,18 +1,23 @@
 {% extends "base.html" %}
-{% from "_ui/macros.html" import mastery_bar, badge_icon, icon, badge_tile, goal_card %}
+{% from "_ui/macros.html" import mastery_bar, badge_icon, icon, badge_tile, goal_card, hero_art, sec_title %}
 {% block title %}My progress · Ledger drills{% endblock %}
 {% block content %}
-<h1>My progress</h1>
-
-<section class="stats" aria-label="Points, level and streak">
-  <div class="stat-card level">
-    <span class="stat-label">Level {{ state.level }}</span>
-    <strong class="stat-big">{{ state.title }}</strong>
-    <div class="level-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ state.level_percent }}" aria-label="Progress to the next level">
-      <span style="width: {{ state.level_percent }}%"></span>
-    </div>
-    <span class="meta">{{ state.xp }} points · {{ state.next_level - state.xp }} to level {{ state.level + 1 }}</span>
+<section class="page-hero" aria-labelledby="progress-title">
+  <div class="hero-text">
+    <p class="eyebrow">Hi {{ first_name(current_user.name) }} · Level {{ state.level }}</p>
+    <h1 id="progress-title">My progress</h1>
+    <p class="lead">You're a <strong>{{ state.title }}</strong>. {{ state.next_level - state.xp }} more points to level {{ state.level + 1 }}.</p>
+    <div class="hero-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ state.level_percent }}" aria-label="Progress to the next level"><span style="width: {{ state.level_percent }}%"></span></div>
+    <ul class="hero-chips" aria-label="Your totals">
+      <li class="hero-chip sun">{{ icon('star', 16) }}{{ state.xp }} points</li>
+      <li class="hero-chip">{{ icon('flame', 16) }}{{ state.streak }}-day streak</li>
+    </ul>
+    <div class="actions"><a class="btn sun" href="{{ url_for('main.index') }}">Go to today's set</a></div>
   </div>
+  {{ hero_art('progress') }}
+</section>
+
+<section class="stats" aria-label="Streak, drills done and badges">
   <div class="stat-card streak">
     <span class="stat-label">Daily streak</span>
     <strong class="stat-big">{{ icon('flame', 22) }} {{ state.streak }} day{{ '' if state.streak == 1 else 's' }}</strong>
@@ -20,24 +25,29 @@
   </div>
   <div class="stat-card done">
     <span class="stat-label">Drills done</span>
-    <strong class="stat-big">{{ state.attempts }}</strong>
-    <span class="meta">{{ state.badges|length }} of {{ all_badges|length }} badges</span>
+    <strong class="stat-big">{{ icon('check', 22) }} {{ state.attempts }}</strong>
+    <span class="meta">Drills saved to your progress.</span>
+  </div>
+  <div class="stat-card level">
+    <span class="stat-label">Badges</span>
+    <strong class="stat-big">{{ icon('medal', 22) }} {{ state.badges|length }} of {{ all_badges|length }}</strong>
+    <span class="meta">See which ones are next below.</span>
   </div>
 </section>
 
 {% if parents or cheers or family_goals %}
 <section id="family" aria-labelledby="family-title">
-  <h2 id="family-title">From your family</h2>
-  <div class="two-up">
-    <div class="card">
-      <h3 class="card-title">Goals</h3>
+  {{ sec_title('From your family', 'heart', id='family-title') }}
+  <div class="cols">
+    <div class="panel sun">
+      <h3 class="sec-title sun"><span class="sec-icon" aria-hidden="true">{{ icon('flag', 20) }}</span>Goals</h3>
       {% for gl in family_goals %}
         {{ goal_card(gl, first_name(gl.parent_name)) }}
         {% if gl.status == 'reached' %}<p class="reward-due">{{ icon('trophy', 18) }} Goal reached!{% if gl.reward and not gl.rewarded %} Your reward: {{ gl.reward }}{% endif %}</p>{% endif %}
       {% else %}<p class="muted">No goals right now. Ask your parent to set one with a reward.</p>{% endfor %}
     </div>
-    <div class="card">
-      <h3 class="card-title">Cheers</h3>
+    <div class="panel">
+      <h3 class="sec-title bad"><span class="sec-icon" aria-hidden="true">{{ icon('heart', 20) }}</span>Cheers</h3>
       {% if cheers %}<ul class="cheer-list">{% for c in cheers %}
         <li class="{{ 'new' if not c.seen_at else '' }}">{{ icon('heart', 16) }} {{ c.message }} <span class="meta">{{ first_name(c.parent_name) }}, {{ c.created_at[:10] }}</span>
           {% if not c.seen_at %}<form method="post" action="{{ url_for('learner.cheer_seen', cheer_id=c.id) }}" class="inline">
@@ -54,8 +64,50 @@
 </section>
 {% endif %}
 
-<section>
-  <h2>Badges</h2>
+<section aria-labelledby="assigned-title">
+  {{ sec_title('Assigned work', 'calendar', id='assigned-title') }}
+  <div class="panel">
+  {% if assignments %}
+    <ul class="row-list">{% for s in assignments %}
+      {% set overdue = s.best is none and s.due_date < today %}
+      <li>
+        <span class="row-mark {{ 'ok' if s.best is not none and s.best >= 1 else ('bad' if overdue else '') }}" aria-hidden="true">{{ icon('check' if s.best is not none and s.best >= 1 else 'calendar', 18) }}</span>
+        <span class="row-text">{% if s.live %}<a href="{{ url_for('main.question', drill_id=s.drill_id) }}">{{ s.title }}</a>{% else %}<strong>{{ s.title }}</strong>{% endif %}
+          <span class="meta">{{ s.class_name }} · Due {{ s.due_date }}{% if overdue %} (overdue){% endif %}</span></span>
+        <span class="row-end"><span class="score-chip{{ ' ok' if s.best is not none and s.best >= 1 else '' }}"><span class="sr-only">Best since assigned: </span>{{ '%d%%' % (s.best * 100)|round if s.best is not none else 'Not done yet' }}</span></span>
+      </li>
+    {% endfor %}</ul>
+  {% else %}<p class="empty">{{ icon('calendar', 20) }} Nothing assigned.</p>{% endif %}
+  </div>
+</section>
+
+<section aria-labelledby="map-title">
+  {{ sec_title('Topic map', 'compass', id='map-title') }}
+  <p class="sec-lead">Your mastery of each topic. Tap a topic to try its next drill.</p>
+  {% for g in topics %}
+  <details class="grade-map"{% if g.tried %} open{% endif %}>
+    <summary><span class="grade-node" aria-hidden="true">{{ g.grade }}</span>Grade {{ g.grade }} <span class="meta">{{ g.tried }} of {{ g.total }} drills tried</span></summary>
+    <ol class="path compact">
+    {% for t in g.topics %}
+      <li class="path-item m-{{ t.mastery.key }}">
+        <span class="node" aria-hidden="true">{% if t.mastery.key == 'mastered' %}{{ icon('check', 22) }}{% else %}{{ loop.index }}{% endif %}</span>
+        <div class="card path-card topic-card">
+          <span class="topic-name">
+            {% if t.next %}<a href="{{ url_for('main.question', drill_id=t.next) }}">{{ t.topic }}</a>{% else %}<strong>{{ t.topic }}</strong>{% endif %}
+            <span class="meta">{{ t.tried }}/{{ t.total }} tried{% if t.best is not none %} · best average {{ t.best }}%{% endif %}</span>
+          </span>
+          {{ mastery_bar(t.mastery) }}
+          {% if not t.next %}<span class="pill on">All tried</span>{% endif %}
+        </div>
+      </li>
+    {% endfor %}
+    </ol>
+  </details>
+  {% endfor %}
+</section>
+
+<section aria-labelledby="badges-title">
+  {{ sec_title('Badges', 'medal', id='badges-title') }}
   <ul class="badge-grid">
   {% for key, name, how, _emoji, colour in all_badges %}
     {% set earned = key in state.badge_keys %}
@@ -70,8 +122,8 @@
 </section>
 
 {% for b in boards %}
-<section>
-  <h2>{{ b.name }}: this week's points</h2>
+<section aria-labelledby="board-{{ loop.index }}">
+  {{ sec_title(b.name ~ ": this week's points", 'trophy', id='board-' ~ loop.index) }}
   <ol class="leaderboard">
   {% for r in b.rows %}
     <li class="{{ 'me' if r.me else '' }}"><span class="rank">{{ r.rank }}</span><span class="who">{{ r.name }}{% if r.me %} (you){% endif %}</span><span class="pts">{{ r.xp }}</span></li>
@@ -80,106 +132,90 @@
 </section>
 {% endfor %}
 
-<section>
-  <h2>Topic map</h2>
-  <p class="muted">Your mastery of each topic. Tap a topic to try its next drill.</p>
-  {% for g in topics %}
-  <details class="topic-map"{% if g.tried %} open{% endif %}>
-    <summary>Grade {{ g.grade }} <span class="meta">{{ g.tried }} of {{ g.total }} drills tried</span></summary>
-    <ul class="topic-list">
-    {% for t in g.topics %}
-      <li>
-        <div class="topic-head">
-          {% if t.next %}<a href="{{ url_for('main.question', drill_id=t.next) }}">{{ t.topic }}</a>{% else %}<span>{{ t.topic }}</span> <span class="pill on">All tried</span>{% endif %}
-          <span class="meta">{{ t.tried }}/{{ t.total }} tried{% if t.best is not none %} · best average {{ t.best }}%{% endif %}</span>
-        </div>
-        {{ mastery_bar(t.mastery) }}
-      </li>
-    {% endfor %}
-    </ul>
-  </details>
-  {% endfor %}
-</section>
-
 {% include "platform/_scope_first.html" %}
 
-<section>
-  <h2>Assigned work</h2>
-  {% if assignments %}
-  <table class="results">
-    <thead><tr><th>Drill</th><th>Class</th><th>Due</th><th>Best since assigned</th></tr></thead>
-    <tbody>{% for s in assignments %}
-      <tr><td data-label="Drill">{% if s.live %}<a href="{{ url_for('main.question', drill_id=s.drill_id) }}">{{ s.title }}</a>{% else %}{{ s.title }}{% endif %}</td>
-        <td data-label="Class">{{ s.class_name }}</td>
-        <td data-label="Due">{{ s.due_date }}{% if s.best is none and s.due_date < today %} (overdue){% endif %}</td>
-        <td data-label="Best">{{ '%d%%' % (s.best * 100)|round if s.best is not none else 'Not done yet' }}</td></tr>
-    {% endfor %}</tbody>
-  </table>
-  {% else %}<p class="muted">Nothing assigned.</p>{% endif %}
-</section>
+<div class="cols">
+  <section class="panel" aria-labelledby="recent-title">
+    {{ sec_title('Recent attempts', 'clock', id='recent-title') }}
+    {% if recent %}
+    <ul class="row-list">{% for a in recent %}{% set full = a.available and a.awarded == a.available %}
+      <li>
+        <span class="row-mark {{ 'ok' if full else 'sun' }}" aria-hidden="true">{{ (100 * a.awarded / a.available)|round|int if a.available else 0 }}%</span>
+        <span class="row-text"><strong>{{ a.title }}</strong><span class="meta">{{ a.created_at[:16].replace('T', ' ') }} UTC</span></span>
+        <span class="row-end"><span class="score-chip{{ ' ok' if full else '' }}">{{ a.awarded }} / {{ a.available }}</span></span>
+      </li>
+    {% endfor %}</ul>
+    {% else %}<p class="empty">{{ icon('clock', 20) }} None yet.</p>{% endif %}
+  </section>
 
-<section>
-  <h2>Progress by grade and topic</h2>
+  <section class="panel" aria-labelledby="mistakes-title">
+    <h2 class="sec-title bad" id="mistakes-title"><span class="sec-icon" aria-hidden="true">{{ icon('target', 20) }}</span>My mistakes</h2>
+    {% if mistakes %}
+    {% for code, items in mistakes %}
+    <div class="mistake-group">
+      <h3>{{ messages.get(code, code) }} <span class="pill bad">({{ items|length }})</span></h3>
+      <ul class="row-list">{% for m in items[:10] %}
+        <li>
+          <span class="row-text"><strong>{{ m.title }}: {{ m.label }}</strong><span class="meta">{{ m.awarded }} / {{ m.available }}</span></span>
+          {% if m.retry %}<span class="row-end"><a class="btn" href="{{ url_for('main.question', drill_id=m.drill_id) }}">Retry with new figures</a></span>{% endif %}
+        </li>
+      {% endfor %}</ul>
+    </div>
+    {% endfor %}
+    {% else %}<p class="empty">{{ icon('check', 20) }} No mistakes saved yet.</p>{% endif %}
+  </section>
+</div>
+
+<section aria-labelledby="by-topic-title">
+  {{ sec_title('Progress by grade and topic', 'chart', id='by-topic-title') }}
+  <div class="panel">
   {% if progress %}
   <table class="results">
     <thead><tr><th>Grade</th><th>Topic</th><th>Attempts</th><th>Marks</th><th>Score</th></tr></thead>
     <tbody>{% for p in progress %}
       <tr><td data-label="Grade">{{ p.grade or '-' }}</td><td data-label="Topic">{{ p.topic }}</td><td data-label="Attempts">{{ p.attempts }}</td>
-        <td data-label="Marks">{{ p.awarded }} / {{ p.available }}</td><td data-label="Score">{{ p.percent }}%</td></tr>
+        <td data-label="Marks">{{ p.awarded }} / {{ p.available }}</td><td data-label="Score"><span class="score-chip{{ ' ok' if p.percent >= 70 else '' }}">{{ p.percent }}%</span></td></tr>
     {% endfor %}</tbody>
   </table>
-  {% else %}<p class="muted">No saved attempts yet. <a href="{{ url_for('main.index') }}">Try a drill</a>.</p>{% endif %}
+  {% else %}<p class="empty">{{ icon('chart', 20) }} <span>No saved attempts yet. <a href="{{ url_for('main.index') }}">Try a drill</a>.</span></p>{% endif %}
+  </div>
 </section>
 
-<section>
-  <h2>Recent attempts</h2>
-  {% if recent %}
-  <ul class="drill-list">{% for a in recent %}
-    <li>{{ a.title }}: <strong>{{ a.awarded }} / {{ a.available }}</strong> <span class="meta">{{ a.created_at[:16].replace('T', ' ') }} UTC</span></li>
-  {% endfor %}</ul>
-  {% else %}<p class="muted">None yet.</p>{% endif %}
-</section>
-
-<section>
-  <h2>My mistakes</h2>
-  {% if mistakes %}
-  {% for code, items in mistakes %}
-  <h3>{{ messages.get(code, code) }} <span class="meta">({{ items|length }})</span></h3>
-  <ul class="drill-list">{% for m in items[:10] %}
-    <li>{{ m.title }}: {{ m.label }} <span class="meta">{{ m.awarded }} / {{ m.available }}</span>
-      {% if m.retry %}<a href="{{ url_for('main.question', drill_id=m.drill_id) }}">Retry with new figures</a>{% endif %}</li>
-  {% endfor %}</ul>
-  {% endfor %}
-  {% else %}<p class="muted">No mistakes saved yet.</p>{% endif %}
-</section>
-
-<section>
-  <h2>My queried marks</h2>
+<section aria-labelledby="queried-title">
+  {{ sec_title('My queried marks', 'inbox', id='queried-title') }}
+  <div class="panel">
   {% if my_disputes %}
-  <ul class="drill-list">{% for d in my_disputes %}
-    <li>{{ d.title }}: {{ d.label }} <span class="meta">{{ d.status }}</span>{% if d.teacher_note %}<br>Teacher: {{ d.teacher_note }}{% endif %}</li>
+  <ul class="row-list">{% for d in my_disputes %}
+    <li>
+      <span class="row-mark {{ 'ok' if d.status == 'resolved' else 'sun' }}" aria-hidden="true">{{ icon('check' if d.status == 'resolved' else 'inbox', 18) }}</span>
+      <span class="row-text"><strong>{{ d.title }}: {{ d.label }}</strong>{% if d.teacher_note %}<span>Teacher: {{ d.teacher_note }}</span>{% endif %}</span>
+      <span class="row-end"><span class="pill{{ ' on' if d.status == 'resolved' else ' sun' }}">{{ d.status }}</span></span>
+    </li>
   {% endfor %}</ul>
-  {% else %}<p class="muted">None.</p>{% endif %}
+  {% else %}<p class="empty">{{ icon('inbox', 20) }} None.</p>{% endif %}
+  </div>
 </section>
 
-<section{% if not (parents or cheers or family_goals) %} id="family"{% endif %}>
-  <h2>My family</h2>
-  {% if parents %}<p>Following your progress: {% for p in parents %}{{ p.name }}{{ ', ' if not loop.last }}{% endfor %}.</p>{% else %}<p class="muted">No parent linked yet. A linked parent can set goals with rewards and send you cheers.</p>{% endif %}
-  {% if family_code %}<p>Your family code: <code class="family-code">{{ family_code }}</code> <span class="meta">Give it to your parent. It works once, for a day.</span></p>{% endif %}
-  <form method="post" action="{{ url_for('learner.family_code') }}" class="inline">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit" class="btn">{{ 'Make a new family code' if family_code else 'Make a family code' }}</button>
-  </form>
-</section>
+<div class="cols">
+  <section class="panel"{% if not (parents or cheers or family_goals) %} id="family"{% endif %} aria-labelledby="my-family-title">
+    {{ sec_title('My family', 'users', id='my-family-title') }}
+    {% if parents %}<p>Following your progress: {% for p in parents %}{{ p.name }}{{ ', ' if not loop.last }}{% endfor %}.</p>{% else %}<p class="muted">No parent linked yet. A linked parent can set goals with rewards and send you cheers.</p>{% endif %}
+    {% if family_code %}<p>Your family code: <code class="family-code">{{ family_code }}</code> <span class="meta">Give it to your parent. It works once, for a day.</span></p>{% endif %}
+    <form method="post" action="{{ url_for('learner.family_code') }}" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn">{{ icon('link', 18) }} {{ 'Make a new family code' if family_code else 'Make a family code' }}</button>
+    </form>
+  </section>
 
-<section>
-  <h2>My classes</h2>
-  {% if classes %}<ul>{% for c in classes %}<li>{{ c.name }}</li>{% endfor %}</ul>{% else %}<p class="muted">You are not in a class yet.</p>{% endif %}
-  <form method="post" action="{{ url_for('learner.join') }}" class="stack narrow">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label for="code">Join a class with a code</label>
-    <input type="text" id="code" name="code" maxlength="16" required autocapitalize="characters">
-    <button type="submit" class="btn">Join</button>
-  </form>
-</section>
+  <section class="panel" aria-labelledby="classes-title">
+    {{ sec_title('My classes', 'school', id='classes-title') }}
+    {% if classes %}<ul class="row-list">{% for c in classes %}<li><span class="row-mark" aria-hidden="true">{{ icon('school', 18) }}</span><span class="row-text"><strong>{{ c.name }}</strong></span></li>{% endfor %}</ul>{% else %}<p class="muted">You are not in a class yet.</p>{% endif %}
+    <form method="post" action="{{ url_for('learner.join') }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="code">Join a class with a code</label>
+      <input type="text" id="code" name="code" maxlength="16" required autocapitalize="characters">
+      <button type="submit" class="btn primary">Join</button>
+    </form>
+  </section>
+</div>
 {% endblock %}

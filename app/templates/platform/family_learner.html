@@ -1,20 +1,24 @@
 {% extends "base.html" %}
-{% from "_ui/macros.html" import icon, badge_icon, mastery_bar, goal_card %}
+{% from "_ui/macros.html" import icon, badge_icon, mastery_bar, goal_card, hero_art, sec_title %}
 {% block title %}{{ kid.name }} · My family · Ledger drills{% endblock %}
 {% block content %}
 <p class="crumb"><a href="{{ url_for('family.dashboard') }}">My family</a> <span aria-hidden="true">/</span> <span>{{ kid.name }}</span></p>
-<div class="page-head">
-  <h1>{{ kid.name }}</h1>
-  <p class="lead">Signs in as <code>{{ kid.email }}</code>. {% if s.state.practised_today %}Practised today.{% elif s.state.streak %}Hasn't practised yet today: a cheer might help keep the {{ s.state.streak }}-day streak.{% else %}No practice today yet.{% endif %}</p>
-</div>
-
-<section class="stats" aria-label="Level, streak and this week">
-  <div class="stat-card level">
-    <span class="stat-label">Level {{ s.state.level }}</span>
-    <strong class="stat-big">{{ s.state.title }}</strong>
-    <div class="level-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ s.state.level_percent }}" aria-label="Progress to the next level"><span style="width: {{ s.state.level_percent }}%"></span></div>
-    <span class="meta">{{ s.state.xp }} points · {{ s.state.attempts }} drills done</span>
+<section class="page-hero" aria-labelledby="kid-title">
+  <div class="hero-text">
+    <p class="eyebrow">Level {{ s.state.level }} · {{ s.state.title }}</p>
+    <h1 id="kid-title">{{ kid.name }}</h1>
+    <p class="lead">Signs in as <code>{{ kid.email }}</code>. {% if s.state.practised_today %}Practised today.{% elif s.state.streak %}Hasn't practised yet today: a cheer might help keep the {{ s.state.streak }}-day streak.{% else %}No practice today yet.{% endif %}</p>
+    <div class="hero-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ s.state.level_percent }}" aria-label="Progress to the next level"><span style="width: {{ s.state.level_percent }}%"></span></div>
+    <ul class="hero-chips" aria-label="Totals">
+      <li class="hero-chip sun">{{ icon('star', 16) }}{{ s.state.xp }} points</li>
+      <li class="hero-chip">{{ icon('check', 16) }}{{ s.state.attempts }} drills done</li>
+    </ul>
+    <div class="actions"><a class="btn sun" href="#cheers">{{ icon('heart', 18) }} Send a cheer</a> <a class="btn ghost-light" href="#goals">Set a goal</a></div>
   </div>
+  {{ hero_art('progress') }}
+</section>
+
+<section class="stats" aria-label="Streak, this week and badges">
   <div class="stat-card streak">
     <span class="stat-label">Daily streak</span>
     <strong class="stat-big">{{ icon('flame', 22) }} {{ s.state.streak }} day{{ '' if s.state.streak == 1 else 's' }}</strong>
@@ -25,13 +29,18 @@
   <div class="stat-card done">
     <span class="stat-label">This week</span>
     <strong class="stat-big">{{ s.week_xp }} points</strong>
-    <span class="meta">{{ s.mastered }} drill{{ '' if s.mastered == 1 else 's' }} mastered · {{ s.state.badges|length }} of {{ all_badges|length }} badges</span>
+    <span class="meta">{{ s.mastered }} drill{{ '' if s.mastered == 1 else 's' }} mastered</span>
+  </div>
+  <div class="stat-card level">
+    <span class="stat-label">Badges</span>
+    <strong class="stat-big">{{ icon('medal', 22) }} {{ s.state.badges|length }} of {{ all_badges|length }}</strong>
+    <span class="meta">Level {{ s.state.level }} · {{ s.state.xp }} points</span>
   </div>
 </section>
 
-<section class="two-up">
-  <div class="card" id="goals">
-    <h2 class="card-title">Goals</h2>
+<div class="cols">
+  <section class="panel sun" id="goals" aria-labelledby="goals-title">
+    <h2 class="sec-title sun" id="goals-title"><span class="sec-icon" aria-hidden="true">{{ icon('flag', 20) }}</span>Goals</h2>
     {% set shown = goals|selectattr('status', 'in', ['active', 'reached'])|list %}
     {% for gl in shown[:6] %}
       {{ goal_card(gl) }}
@@ -63,13 +72,13 @@
       <input type="text" id="goal-reward" name="reward" maxlength="100" placeholder="e.g. Pizza on Friday">
       <button type="submit" class="btn primary">Set goal</button>
     </form>
-  </div>
+  </section>
 
-  <div class="card" id="cheers">
-    <h2 class="card-title">Send a cheer</h2>
+  <section class="panel" id="cheers" aria-labelledby="cheers-title">
+    <h2 class="sec-title bad" id="cheers-title"><span class="sec-icon" aria-hidden="true">{{ icon('heart', 20) }}</span>Send a cheer</h2>
     <form method="post" action="{{ url_for('family.cheer', learner_id=kid.id) }}" class="stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <fieldset class="cheer-presets">
+      <fieldset class="chip-set cheer-presets">
         <legend>Pick one</legend>
         {% for p in presets %}<label><input type="radio" name="preset" value="{{ p }}"{% if loop.first %} checked{% endif %}> {{ p }}</label>{% endfor %}
       </fieldset>
@@ -83,11 +92,11 @@
       <li>{{ c.message }} <span class="meta">{{ c.created_at[:10] }} · {{ 'Seen' if c.seen_at else 'Not seen yet' }}</span></li>
     {% endfor %}</ul>
     {% endif %}
-  </div>
-</section>
+  </section>
+</div>
 
-<section>
-  <h2>Badges</h2>
+<section aria-labelledby="badges-title">
+  {{ sec_title('Badges', 'medal', id='badges-title') }}
   <ul class="badge-grid">
   {% for key, name, how, _emoji, colour in all_badges %}
     {% set earned = key in s.state.badge_keys %}
@@ -96,49 +105,59 @@
   </ul>
 </section>
 
-<section>
-  <h2>Skills by topic</h2>
+<section aria-labelledby="skills-title">
+  {{ sec_title('Skills by topic', 'compass', id='skills-title') }}
   {% for g in topics %}
-  <details class="topic-map"{% if g.tried %} open{% endif %}>
-    <summary>Grade {{ g.grade }} <span class="meta">{{ g.tried }} of {{ g.total }} drills tried</span></summary>
-    <ul class="topic-list">
+  <details class="grade-map"{% if g.tried %} open{% endif %}>
+    <summary><span class="grade-node" aria-hidden="true">{{ g.grade }}</span>Grade {{ g.grade }} <span class="meta">{{ g.tried }} of {{ g.total }} drills tried</span></summary>
+    <ol class="path compact">
     {% for t in g.topics %}
-      <li><div class="topic-head"><span>{{ t.topic }}</span><span class="meta">{{ t.tried }}/{{ t.total }} tried{% if t.best is not none %} · best average {{ t.best }}%{% endif %}</span></div>{{ mastery_bar(t.mastery) }}</li>
+      <li class="path-item m-{{ t.mastery.key }}">
+        <span class="node" aria-hidden="true">{% if t.mastery.key == 'mastered' %}{{ icon('check', 22) }}{% else %}{{ loop.index }}{% endif %}</span>
+        <div class="card path-card topic-card">
+          <span class="topic-name"><strong>{{ t.topic }}</strong><span class="meta">{{ t.tried }}/{{ t.total }} tried{% if t.best is not none %} · best average {{ t.best }}%{% endif %}</span></span>
+          {{ mastery_bar(t.mastery) }}
+        </div>
+      </li>
     {% endfor %}
-    </ul>
+    </ol>
   </details>
   {% endfor %}
 </section>
 
-<section class="two-up">
-  <div class="card">
-    <h2 class="card-title">Recent drills</h2>
-    {% if recent %}<ul class="drill-list">{% for a in recent %}
-      <li>{{ a.title }}: <strong>{{ a.awarded }} / {{ a.available }}</strong> <span class="meta">{{ a.created_at[:10] }}</span></li>
-    {% endfor %}</ul>{% else %}<p class="muted">No drills done yet.</p>{% endif %}
-  </div>
-  <div class="card">
-    <h2 class="card-title">What to work on together</h2>
-    {% if mistakes %}<ul class="drill-list">{% for code, n in mistakes %}
-      <li>{{ messages.get(code, code) }} <span class="meta">({{ n }})</span></li>
-    {% endfor %}</ul>{% else %}<p class="muted">No mistakes saved yet.</p>{% endif %}
-  </div>
-</section>
+<div class="cols">
+  <section class="panel" aria-labelledby="recent-title">
+    {{ sec_title('Recent drills', 'clock', id='recent-title') }}
+    {% if recent %}<ul class="row-list">{% for a in recent %}{% set full = a.available and a.awarded == a.available %}
+      <li>
+        <span class="row-mark {{ 'ok' if full else 'sun' }}" aria-hidden="true">{{ (100 * a.awarded / a.available)|round|int if a.available else 0 }}%</span>
+        <span class="row-text"><strong>{{ a.title }}</strong><span class="meta">{{ a.created_at[:10] }}</span></span>
+        <span class="row-end"><span class="score-chip{{ ' ok' if full else '' }}">{{ a.awarded }} / {{ a.available }}</span></span>
+      </li>
+    {% endfor %}</ul>{% else %}<p class="empty">{{ icon('clock', 20) }} No drills done yet.</p>{% endif %}
+  </section>
+  <section class="panel" aria-labelledby="together-title">
+    <h2 class="sec-title bad" id="together-title"><span class="sec-icon" aria-hidden="true">{{ icon('target', 20) }}</span>What to work on together</h2>
+    {% if mistakes %}<ul class="row-list">{% for code, n in mistakes %}
+      <li><span class="row-mark bad">{{ n }}<span class="sr-only"> times:</span></span><span class="row-text"><strong>{{ messages.get(code, code) }}</strong></span></li>
+    {% endfor %}</ul>{% else %}<p class="empty">{{ icon('check', 20) }} No mistakes saved yet.</p>{% endif %}
+  </section>
+</div>
 
-<section class="two-up">
-  <form method="post" action="{{ url_for('family.set_password', learner_id=kid.id) }}" class="card stack">
-    <h2 class="card-title">Forgot their password?</h2>
+<div class="cols">
+  <form method="post" action="{{ url_for('family.set_password', learner_id=kid.id) }}" class="panel stack">
+    <h2 class="sec-title"><span class="sec-icon" aria-hidden="true">{{ icon('key', 20) }}</span>Forgot their password?</h2>
     <p class="meta">Set a new one and tell them.</p>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="new-password">New password (at least {{ min_password }} characters)</label>
     <input type="password" id="new-password" name="password" minlength="{{ min_password }}" required autocomplete="new-password">
     <button type="submit" class="btn">Set new password</button>
   </form>
-  <form method="post" action="{{ url_for('family.unlink', learner_id=kid.id) }}" class="card stack">
-    <h2 class="card-title">Stop following</h2>
+  <form method="post" action="{{ url_for('family.unlink', learner_id=kid.id) }}" class="panel stack">
+    <h2 class="sec-title"><span class="sec-icon" aria-hidden="true">{{ icon('link', 20) }}</span>Stop following</h2>
     <p class="meta">Unlinks you from {{ kid.name }}. Their account and progress stay.</p>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit" class="btn quiet">Unlink</button>
   </form>
-</section>
+</div>
 {% endblock %}

@@ -1,73 +1,92 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import icon, hero_art, sec_title %}
 {% block title %}{{ cls.name }} · Ledger drills{% endblock %}
 {% block content %}
 <p class="crumb"><a href="{{ url_for('teacher.dashboard') }}">My classes</a></p>
-<h1>{{ cls.name }}</h1>
-<p>Join code: <strong><code>{{ cls.join_code }}</code></strong> · {{ size }} learner{{ '' if size == 1 else 's' }}</p>
-
-<section>
-  <h2>Assign a drill</h2>
-  <form method="post" action="{{ url_for('teacher.assign', class_id=cls.id) }}" class="stack narrow">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label for="drill_id">Drill</label>
-    <select id="drill_id" name="drill_id" required>
-      {% for d in drills %}<option value="{{ d.id }}">Gr {{ d.grade }} P{{ d.paper }} · {{ d.topic }} · {{ d.title }}</option>{% endfor %}
-    </select>
-    <label for="due_date">Due date</label>
-    <input type="date" id="due_date" name="due_date" min="{{ today }}" required>
-    <button type="submit" class="btn primary">Assign</button>
-  </form>
-  {% if assignments %}
-  <ul class="drill-list">{% for a in assignments %}<li>{{ a.title }} <span class="meta">due {{ a.due_date }}</span></li>{% endfor %}</ul>
-  {% endif %}
+<section class="page-hero" aria-labelledby="class-title">
+  <div class="hero-text">
+    <p class="eyebrow">Class · {{ size }} learner{{ '' if size == 1 else 's' }}</p>
+    <h1 id="class-title">{{ cls.name }}</h1>
+    <p class="lead">Learners join with this code on their My progress page.</p>
+    <p>Join code: <strong class="join-code"><code>{{ cls.join_code }}</code></strong></p>
+  </div>
+  {{ hero_art('class') }}
 </section>
 
-<section>
-  <h2>Results</h2>
-  <p><a class="btn" href="{{ url_for('teacher.results_csv', class_id=cls.id) }}">Download CSV</a></p>
-  {% if results %}
-  <table class="results">
-    <thead><tr><th>Learner</th><th>Drill</th><th>Due</th><th>Attempts</th><th>Best</th><th>Last attempt</th></tr></thead>
-    <tbody>{% for r in results %}
-      <tr><td data-label="Learner">{{ r.learner }}</td><td data-label="Drill">{{ r.drill }}</td><td data-label="Due">{{ r.due or '-' }}</td>
-        <td data-label="Attempts">{{ r.attempts }}</td><td data-label="Best">{{ '%d%%' % r.best_percent if r.best_percent is not none else '-' }}</td>
-        <td data-label="Last attempt">{{ r.last_at[:16].replace('T', ' ') if r.last_at else '-' }}</td></tr>
-    {% endfor %}</tbody>
-  </table>
-  {% else %}<p class="muted">No learners or attempts yet.</p>{% endif %}
+<div class="cols">
+  <section class="panel" aria-labelledby="assign-title">
+    {{ sec_title('Assign a drill', 'calendar', id='assign-title') }}
+    <form method="post" action="{{ url_for('teacher.assign', class_id=cls.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="drill_id">Drill</label>
+      <select id="drill_id" name="drill_id" required>
+        {% for d in drills %}<option value="{{ d.id }}">Gr {{ d.grade }} P{{ d.paper }} · {{ d.topic }} · {{ d.title }}</option>{% endfor %}
+      </select>
+      <label for="due_date">Due date</label>
+      <input type="date" id="due_date" name="due_date" min="{{ today }}" required>
+      <button type="submit" class="btn primary">Assign</button>
+    </form>
+  </section>
+  <section class="panel" aria-labelledby="assigned-title">
+    {{ sec_title('Assigned', 'list', id='assigned-title') }}
+    {% if assignments %}
+    <ul class="row-list">{% for a in assignments %}
+      <li><span class="row-mark{{ ' quiet' if a.due_date < today else '' }}" aria-hidden="true">{{ icon('calendar', 18) }}</span><span class="row-text"><strong>{{ a.title }}</strong> <span class="meta">due {{ a.due_date }}</span></span></li>
+    {% endfor %}</ul>
+    {% else %}<p class="empty">{{ icon('calendar', 20) }} Nothing assigned yet.</p>{% endif %}
+  </section>
+</div>
+
+<section aria-labelledby="results-title">
+  {{ sec_title('Results', 'chart', id='results-title') }}
+  <div class="panel">
+    <p><a class="btn" href="{{ url_for('teacher.results_csv', class_id=cls.id) }}">{{ icon('download', 18) }} Download CSV</a></p>
+    {% if results %}
+    <table class="results">
+      <thead><tr><th>Learner</th><th>Drill</th><th>Due</th><th>Attempts</th><th>Best</th><th>Last attempt</th></tr></thead>
+      <tbody>{% for r in results %}
+        <tr><td data-label="Learner">{{ r.learner }}</td><td data-label="Drill">{{ r.drill }}</td><td data-label="Due">{{ r.due or '-' }}</td>
+          <td data-label="Attempts">{{ r.attempts }}</td><td data-label="Best">{% if r.best_percent is not none %}<span class="score-chip{{ ' ok' if r.best_percent >= 70 else '' }}">{{ '%d%%' % r.best_percent }}</span>{% else %}-{% endif %}</td>
+          <td data-label="Last attempt">{{ r.last_at[:16].replace('T', ' ') if r.last_at else '-' }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% else %}<p class="empty">{{ icon('chart', 20) }} No learners or attempts yet.</p>{% endif %}
+  </div>
 </section>
 
-<section>
-  <h2>Class leaderboard</h2>
-  <p class="muted">Off by default. When it is on, learners in this class see a weekly points table with first names only. Points come from practice and improvement, so steady work counts as much as top marks. Marks are never changed.</p>
-  <form method="post" action="{{ url_for('teacher.set_leaderboard', class_id=cls.id) }}" class="toggle-form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    {% if cls.leaderboard %}
-    <p><span class="pill on">On</span> Learners can see the leaderboard.</p>
-    <button type="submit" class="btn">Switch off</button>
-    {% else %}
-    <input type="hidden" name="leaderboard" value="on">
-    <p><span class="pill">Off</span> Learners cannot see a leaderboard.</p>
-    <button type="submit" class="btn">Switch on</button>
-    {% endif %}
-  </form>
-</section>
+<div class="cols">
+  <section class="panel sun" aria-labelledby="board-title">
+    <h2 class="sec-title sun" id="board-title"><span class="sec-icon" aria-hidden="true">{{ icon('trophy', 20) }}</span>Class leaderboard</h2>
+    <p class="muted">Off by default. When it is on, learners in this class see a weekly points table with first names only. Points come from practice and improvement, so steady work counts as much as top marks. Marks are never changed.</p>
+    <form method="post" action="{{ url_for('teacher.set_leaderboard', class_id=cls.id) }}" class="toggle-form switch-row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if cls.leaderboard %}
+      <p><span class="pill on">On</span> Learners can see the leaderboard.</p>
+      <button type="submit" class="btn">Switch off</button>
+      {% else %}
+      <input type="hidden" name="leaderboard" value="on">
+      <p><span class="pill">Off</span> Learners cannot see a leaderboard.</p>
+      <button type="submit" class="btn primary">Switch on</button>
+      {% endif %}
+    </form>
+  </section>
 
-<section>
-  <h2>Exam scope</h2>
-  <p class="muted">Learners in this class see in-scope drills first. Leave a group blank to include all of it.</p>
-  <form method="post" action="{{ url_for('teacher.set_scope', class_id=cls.id) }}" class="stack">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <fieldset><legend>Grades</legend>
-      {% for gr in ['10', '11', '12'] %}<label><input type="checkbox" name="grade" value="{{ gr }}" {% if gr in scope.grade %}checked{% endif %}> Grade {{ gr }}</label> {% endfor %}
-    </fieldset>
-    <fieldset><legend>Papers</legend>
-      {% for p in ['1', '2'] %}<label><input type="checkbox" name="paper" value="{{ p }}" {% if p in scope.paper %}checked{% endif %}> Paper {{ p }}</label> {% endfor %}
-    </fieldset>
-    <fieldset><legend>Topics</legend>
-      {% for t in topics %}<label><input type="checkbox" name="topic" value="{{ t }}" {% if t in scope.topic %}checked{% endif %}> {{ t }}</label><br>{% endfor %}
-    </fieldset>
-    <button type="submit" class="btn">Save scope</button>
-  </form>
-</section>
+  <section class="panel" aria-labelledby="scope-title">
+    {{ sec_title('Exam scope', 'target', id='scope-title') }}
+    <p class="muted">Learners in this class see in-scope drills first. Leave a group blank to include all of it.</p>
+    <form method="post" action="{{ url_for('teacher.set_scope', class_id=cls.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <fieldset class="chip-set"><legend>Grades</legend>
+        {% for gr in ['10', '11', '12'] %}<label><input type="checkbox" name="grade" value="{{ gr }}" {% if gr in scope.grade %}checked{% endif %}> Grade {{ gr }}</label> {% endfor %}
+      </fieldset>
+      <fieldset class="chip-set"><legend>Papers</legend>
+        {% for p in ['1', '2'] %}<label><input type="checkbox" name="paper" value="{{ p }}" {% if p in scope.paper %}checked{% endif %}> Paper {{ p }}</label> {% endfor %}
+      </fieldset>
+      <fieldset class="chip-set"><legend>Topics</legend>
+        {% for t in topics %}<label><input type="checkbox" name="topic" value="{{ t }}" {% if t in scope.topic %}checked{% endif %}> {{ t }}</label>{% endfor %}
+      </fieldset>
+      <button type="submit" class="btn primary">Save scope</button>
+    </form>
+  </section>
+</div>
 {% endblock %}

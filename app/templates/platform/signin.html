@@ -1,16 +1,33 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import icon, hero_art %}
 {% block title %}Sign in · Ledger drills{% endblock %}
 {% block content %}
-<h1>Sign in</h1>
-{% if error %}<div class="errors" role="alert"><p>{{ error }}</p></div>{% endif %}
-<form method="post" class="stack narrow">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label for="email">Email or username</label>
-  <input type="text" id="email" name="email" value="{{ email }}" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false">
-  <label for="password">Password</label>
-  <input type="password" id="password" name="password" required autocomplete="current-password">
-  <button type="submit" class="btn primary">Sign in</button>
-</form>
-<p class="meta">Forgot your password? A parent linked to you can set a new one on their page, or ask the person who runs this copy of Ledger drills.</p>
-<p>New here? <a href="{{ url_for('auth.signup') }}">Create an account</a>. Drills work without one; an account saves your progress.</p>
+<div class="auth">
+  <section class="auth-card" aria-labelledby="signin-title">
+    <p class="eyebrow">Welcome back</p>
+    <h1 id="signin-title">Sign in</h1>
+    <p class="lead">Pick up your streak where you left it.</p>
+    {% if error %}<div class="errors" role="alert"><p>{{ error }}</p></div>{% endif %}
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="email">Email or username</label>
+      <input type="text" id="email" name="email" value="{{ email }}" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required autocomplete="current-password">
+      <button type="submit" class="btn primary big">Sign in</button>
+    </form>
+    <p class="meta">Forgot your password? A parent linked to you can set a new one on their page, or ask the person who runs this copy of Ledger drills.</p>
+    <p class="auth-foot">New here? <a href="{{ url_for('auth.signup') }}">Create an account</a>. Drills work without one; an account saves your progress.</p>
+  </section>
+  <aside class="page-hero auth-side" aria-label="What an account keeps">
+    {{ hero_art('key') }}
+    <h2>Your account keeps</h2>
+    <ul class="perks">
+      <li><span class="row-mark" aria-hidden="true">{{ icon('star', 18) }}</span>Points and your level</li>
+      <li><span class="row-mark" aria-hidden="true">{{ icon('flame', 18) }}</span>Your daily streak</li>
+      <li><span class="row-mark" aria-hidden="true">{{ icon('medal', 18) }}</span>Badges and skills you've mastered</li>
+      <li><span class="row-mark" aria-hidden="true">{{ icon('heart', 18) }}</span>Goals and cheers from your family</li>
+    </ul>
+  </aside>
+</div>
 {% endblock %}

@@ -1,29 +1,47 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import icon %}
 {% block title %}Results: Grade {{ paper.grade }} Paper {{ paper.paper }} mock · Ledger drills{% endblock %}
 {% block content %}
-<p class="crumb">Mock paper · Grade {{ paper.grade }} · Paper {{ paper.paper }} · Paper number {{ paper.seed }}</p>
-<h1>Your mark: {{ result.awarded }} / {{ result.available }}</h1>
+<p class="crumb"><a href="{{ url_for('mock.choose') }}">Mock papers</a> <span aria-hidden="true">/</span> <span>Grade {{ paper.grade }} · Paper {{ paper.paper }} · Paper number {{ paper.seed }}</span></p>
+<h1>Grade {{ paper.grade }} Accounting: Paper {{ paper.paper }}</h1>
 
-<table class="results summary">
-  <thead><tr><th>Question</th><th>Marks</th></tr></thead>
-  <tbody>
-  {% for s in paper.sections %}
-    <tr><td>Question {{ s.number }}: {{ s.topic }}</td><td>{{ totals[s.number][0] }} / {{ totals[s.number][1] }}</td></tr>
+{% set pct = (100 * result.awarded / result.available)|round|int if result.available else 0 %}
+<section class="card result-hero" aria-label="Your mark">
+  <div class="ring" style="--pct: {{ pct }}" aria-hidden="true"><span>{{ pct }}%</span></div>
+  <div class="result-text">
+    <p class="score">Your mark: <strong>{{ result.awarded }} / {{ result.available }}</strong></p>
+    <p class="cheer">{% if pct >= 80 %}Excellent paper!{% elif pct >= 60 %}Good paper. Look again at the questions in coral.{% elif pct >= 40 %}A solid start. The worked solutions below show where the marks are.{% else %}Keep going. Each question below shows what was expected.{% endif %}</p>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="by-question-title">
+  <h2 class="sec-title" id="by-question-title"><span class="sec-icon" aria-hidden="true">{{ icon('list', 20) }}</span>By question</h2>
+  <ol class="q-summary">
+  {% for s in paper.sections %}{% set got, out_of = totals[s.number] %}{% set full = out_of and got == out_of %}
+    <li>
+      <span class="q-node {{ 'ok' if full else 'bad' }}" aria-hidden="true">{% if full %}{{ icon('check', 18) }}{% else %}{{ s.number }}{% endif %}</span>
+      <span class="grow"><strong>Question {{ s.number }}: {{ s.topic }}</strong>
+        <span class="topic-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ (100 * got / out_of)|round|int if out_of else 0 }}" aria-label="Question {{ s.number }} marks"><span style="width: {{ (100 * got / out_of)|round|int if out_of else 0 }}%"></span></span></span>
+      <span class="score-chip {{ 'ok' if full else 'bad' }}">{{ got }} / {{ out_of }}</span>
+    </li>
   {% endfor %}
-    <tr><th scope="row">Paper total</th><th>{{ result.awarded }} / {{ result.available }}</th></tr>
-  </tbody>
-</table>
+    <li class="total"><span class="grow">Paper total</span><span class="score-chip">{{ result.awarded }} / {{ result.available }}</span></li>
+  </ol>
+</section>
 
-{% for o in result.outcomes %}{% set q = o.item.question %}
-<section class="paper-item">
-  <h2>{{ o.item.number }} {{ q.title }}: {{ o.result.awarded }} / {{ o.result.available }}</h2>
+{% for o in result.outcomes %}{% set q = o.item.question %}{% set full = o.result.available and o.result.awarded == o.result.available %}
+<section class="paper-item {{ 'ok' if full else 'bad' }}" aria-labelledby="item-{{ loop.index }}">
+  <div class="result-item-head">
+    <h2 id="item-{{ loop.index }}"><span class="item-num">{{ o.item.number }}</span> {{ q.title }}</h2>
+    <span class="mark score-chip {{ 'ok' if full else 'bad' }}">{{ o.result.awarded }} / {{ o.result.available }}</span>
+  </div>
   <table class="results">
     <thead><tr><th>Item</th><th>Marks</th><th>Your answer</th><th>Expected</th><th>Feedback</th></tr></thead>
     <tbody>
-    {% for item in o.result.items %}{% set full = item.awarded == item.available %}
-      <tr class="{{ 'ok' if full else 'bad' }}">
+    {% for item in o.result.items %}{% set ifull = item.awarded == item.available %}
+      <tr class="{{ 'ok' if ifull else 'bad' }}">
         <td data-label="Item">{{ item.label }}</td>
-        <td data-label="Marks"><span class="mark" aria-label="{{ 'correct' if full else 'incorrect' }}">{{ '✓' if full else '✗' }}</span> {{ item.awarded }} / {{ item.available }}</td>
+        <td data-label="Marks"><span class="mark" aria-label="{{ 'correct' if ifull else 'incorrect' }}">{{ '✓' if ifull else '✗' }}</span> {{ item.awarded }} / {{ item.available }}</td>
         <td data-label="Your answer">{{ item.given or '(blank)' }}</td>
         <td data-label="Expected">{{ item.expected }}</td>
         <td data-label="Feedback">{% for code in item.codes %}<div class="msg">{{ messages.get(code, code) }}</div>{% endfor %}</td>

@@ -1,46 +1,58 @@
 {% extends "base.html" %}
 {% from "mock/_answer.html" import answer_grid, question_head %}
+{% from "_ui/macros.html" import icon, hero_art %}
 {% block title %}Grade {{ paper.grade }} Paper {{ paper.paper }} mock · Ledger drills{% endblock %}
 {% block content %}
-<p class="crumb">Mock paper · Grade {{ paper.grade }} · Paper {{ paper.paper }} · Paper number {{ paper.seed }}</p>
-<h1>Grade {{ paper.grade }} Accounting: Paper {{ paper.paper }}</h1>
-<p class="score">Marks: <strong>{{ paper.marks }}</strong> · Suggested time: <strong>{{ paper.minutes }} minutes</strong>
-{% if paper.marks < paper.target %}<span class="meta">(not enough drills yet for the full {{ paper.target }} marks)</span>{% endif %}</p>
-{% if timer %}
-<p class="timer" id="timer" data-minutes="{{ paper.minutes }}" aria-live="off">Time left: <span>{{ paper.minutes }}:00</span></p>
-<script>
-(function () {
-  var box = document.getElementById("timer"), out = box.querySelector("span");
-  var end = Date.now() + Number(box.dataset.minutes) * 60000;
-  function tick() {
-    var left = Math.max(0, Math.round((end - Date.now()) / 1000));
-    out.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
-    if (left === 0) { box.classList.add("over"); out.textContent = "Time is up"; return; }
-    setTimeout(tick, 1000);
-  }
-  tick();
-})();
-</script>
-{% endif %}
+<p class="crumb"><a href="{{ url_for('mock.choose') }}">Mock papers</a> <span aria-hidden="true">/</span> <span>Grade {{ paper.grade }} · Paper {{ paper.paper }} · Paper number {{ paper.seed }}</span></p>
+<section class="page-hero" aria-labelledby="paper-title">
+  <div class="hero-text">
+    <p class="eyebrow">Mock paper · Paper number {{ paper.seed }}</p>
+    <h1 id="paper-title">Grade {{ paper.grade }} Accounting: Paper {{ paper.paper }}</h1>
+    <ul class="hero-chips" aria-label="About this paper">
+      <li class="hero-chip sun">{{ icon('star', 16) }}Marks: {{ paper.marks }}</li>
+      <li class="hero-chip">{{ icon('clock', 16) }}Suggested time: {{ paper.minutes }} minutes</li>
+      {% if paper.sections %}<li class="hero-chip">{{ icon('list', 16) }}{{ paper.sections|length }} question{{ '' if paper.sections|length == 1 else 's' }}</li>{% endif %}
+    </ul>
+    {% if paper.marks < paper.target %}<p class="meta">Not enough drills yet for the full {{ paper.target }} marks.</p>{% endif %}
+    {% if timer %}
+    <p class="timer" id="timer" data-minutes="{{ paper.minutes }}" aria-live="off">Time left: <span>{{ paper.minutes }}:00</span></p>
+    <script>
+    (function () {
+      var box = document.getElementById("timer"), out = box.querySelector("span");
+      var end = Date.now() + Number(box.dataset.minutes) * 60000;
+      function tick() {
+        var left = Math.max(0, Math.round((end - Date.now()) / 1000));
+        out.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+        if (left === 0) { box.classList.add("over"); out.textContent = "Time is up"; return; }
+        setTimeout(tick, 1000);
+      }
+      tick();
+    })();
+    </script>
+    {% endif %}
+  </div>
+  {{ hero_art('paper') }}
+</section>
 
 {% if not paper.sections %}
-<p>No drills are available for this grade and paper yet.</p>
+<p class="empty">{{ icon('paper', 20) }} No drills are available for this grade and paper yet.</p>
 {% else %}
 <form method="post" action="{{ url_for('mock.paper_mark', grade=paper.grade, paper=paper.paper, seed=paper.seed) }}" class="answer" autocomplete="off">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% for s in paper.sections %}
-  <section class="paper-section">
-    <h2>Question {{ s.number }}: {{ s.topic }} <span class="meta">({{ s.marks }} marks)</span></h2>
+  <section class="paper-section" aria-labelledby="q-{{ s.number }}">
+    <div class="q-head"><span class="q-node" aria-hidden="true">{{ s.number }}</span>
+      <h2 id="q-{{ s.number }}">Question {{ s.number }}: {{ s.topic }} <span class="marks-pill">({{ s.marks }} marks)</span></h2></div>
     {% for item in s.items %}
     <article class="paper-item">
-      <h3>{{ item.number }} {{ item.question.title }} <span class="meta">({{ item.marks }})</span></h3>
+      <h3><span class="item-num">{{ item.number }}</span> {{ item.question.title }} <span class="marks-pill">({{ item.marks }})</span></h3>
       {{ question_head(item.question) }}
       {{ answer_grid(item.question, item.prefix, names) }}
     </article>
     {% endfor %}
   </section>
   {% endfor %}
-  <div class="actions">
+  <div class="paper-submit">
     <button type="submit" class="btn primary">Mark my paper</button>
     <a class="btn" href="{{ url_for('mock.paper_page', grade=paper.grade, paper=paper.paper) }}">New paper</a>
   </div>

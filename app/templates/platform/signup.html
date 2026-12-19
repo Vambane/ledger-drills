@@ -1,25 +1,42 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import icon, hero_art %}
 {% block title %}Sign up · Ledger drills{% endblock %}
 {% block content %}
-<h1>Create an account</h1>
-{% if errors %}<div class="errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
-<form method="post" class="stack narrow">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label for="name">Name</label>
-  <input type="text" id="name" name="name" value="{{ form.get('name', '') }}" maxlength="100" required autocomplete="name">
-  <label for="email">Email or username</label>
-  <input type="text" id="email" name="email" value="{{ form.get('email', '') }}" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="email-help">
-  <p class="meta" id="email-help">No email? Pick a username, like thandi.m. Nothing is ever emailed.</p>
-  <label for="password">Password (at least 8 characters)</label>
-  <input type="password" id="password" name="password" minlength="8" required autocomplete="new-password">
-  {% set role = form.get('role', 'learner') %}
-  <fieldset class="role-pick">
-    <legend>I am a</legend>
-    <label><input type="radio" name="role" value="learner" {% if role not in ('parent', 'teacher') %}checked{% endif %}> <strong>Learner</strong> <span class="meta">Practise drills, earn points and badges.</span></label>
-    <label><input type="radio" name="role" value="parent" {% if role == 'parent' %}checked{% endif %}> <strong>Parent</strong> <span class="meta">Follow your learner, set goals and send cheers. You can make your learner's account from your page.</span></label>
-    <label><input type="radio" name="role" value="teacher" {% if role == 'teacher' %}checked{% endif %}> <strong>Teacher</strong> <span class="meta">Run classes at a school. The admin approves new teachers.</span></label>
-  </fieldset>
-  <button type="submit" class="btn primary">Sign up</button>
-</form>
-<p>Already have an account? <a href="{{ url_for('auth.signin') }}">Sign in</a>.</p>
+<div class="auth">
+  <section class="auth-card" aria-labelledby="signup-title">
+    <p class="eyebrow">Free to use</p>
+    <h1 id="signup-title">Create an account</h1>
+    <p class="lead">It takes a minute. Then every drill you do counts.</p>
+    {% if errors %}<div class="errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% set role = form.get('role', 'learner') %}
+      <fieldset class="role-pick">
+        <legend>I am a</legend>
+        <label><input type="radio" name="role" value="learner" {% if role not in ('parent', 'teacher') %}checked{% endif %}><span class="row-mark" aria-hidden="true">{{ icon('rocket', 20) }}</span><span class="role-text"><strong>Learner</strong> <span class="meta">Practise drills, earn points and badges.</span></span></label>
+        <label><input type="radio" name="role" value="parent" {% if role == 'parent' %}checked{% endif %}><span class="row-mark" aria-hidden="true">{{ icon('heart', 20) }}</span><span class="role-text"><strong>Parent</strong> <span class="meta">Follow your learner, set goals and send cheers. You can make your learner's account from your page.</span></span></label>
+        <label><input type="radio" name="role" value="teacher" {% if role == 'teacher' %}checked{% endif %}><span class="row-mark" aria-hidden="true">{{ icon('school', 20) }}</span><span class="role-text"><strong>Teacher</strong> <span class="meta">Run classes at a school. The admin approves new teachers.</span></span></label>
+      </fieldset>
+      <label for="name">Name</label>
+      <input type="text" id="name" name="name" value="{{ form.get('name', '') }}" maxlength="100" required autocomplete="name">
+      <label for="email">Email or username</label>
+      <input type="text" id="email" name="email" value="{{ form.get('email', '') }}" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="email-help">
+      <p class="meta" id="email-help">No email? Pick a username, like thandi.m. Nothing is ever emailed.</p>
+      <label for="password">Password (at least 8 characters)</label>
+      <input type="password" id="password" name="password" minlength="8" required autocomplete="new-password">
+      <button type="submit" class="btn primary big">Sign up</button>
+    </form>
+    <p class="auth-foot">Already have an account? <a href="{{ url_for('auth.signin') }}">Sign in</a>.</p>
+  </section>
+  <aside class="page-hero auth-side" aria-label="What you get">
+    {{ hero_art('progress') }}
+    <h2>Learn by solving</h2>
+    <ul class="perks">
+      <li><span class="row-mark" aria-hidden="true">{{ icon('check', 18) }}</span>Every answer checked straight away</li>
+      <li><span class="row-mark" aria-hidden="true">{{ icon('target', 18) }}</span>A short set picked for you each day</li>
+      <li><span class="row-mark" aria-hidden="true">{{ icon('trophy', 18) }}</span>Levels, streaks and badges to collect</li>
+      <li><span class="row-mark" aria-hidden="true">{{ icon('users', 18) }}</span>Parents and teachers can cheer you on</li>
+    </ul>
+  </aside>
+</div>
 {% endblock %}
