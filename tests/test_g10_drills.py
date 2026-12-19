@@ -34,7 +34,11 @@ def test_grade10_topics_present():
                 "g10-debtors-list", "g10-inventory-perpetual", "g10-salaries-wages", "g10-vat",
                 "g10-year-end-adjustments", "g10-depreciation", "g10-closing-transfers",
                 "g10-income-statement", "g10-balance-sheet", "g10-financial-analysis",
-                "g10-cost-accounting", "g10-budgeting"}
+                "g10-cost-accounting", "g10-budgeting", "g10-internal-control-components",
+                "g10-ethics-business-principles", "g10-combined-transactions",
+                "g10-creditors-list", "g10-salaries-journal", "g10-salary-scales",
+                "g10-post-adjustment-trial-balance", "g10-notes-financial-statements",
+                "g10-interpret-indicators", "g10-cost-production", "g10-budget-cash-items"}
     assert expected <= {d.id for d in G10}
 
 

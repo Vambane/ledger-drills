@@ -44,6 +44,9 @@ POOL = [
      "{creditor} charged interest on the overdue account, R{amt}."),
     ("donations", "trading_stock", (500, 5000), 50,
      "Trading stock was donated to {school}, R{amt}."),
+    ("equipment", "vehicles", (2000, 20000), 50,
+     "Correction of error: a computer bought for R{amt} was debited to Vehicles instead of "
+     "Equipment."),
 ]
 
 
