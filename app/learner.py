@@ -116,7 +116,11 @@ def _platform_context():
     user = g.get("user")
     is_learner = user is not None and user["role"] == "learner"
     scoped = scoped_drills(user["id"]) if is_learner else []
-    return {"current_user": user, "scoped_drills": scoped, "game": game_state(user["id"]) if is_learner else None}
+    new_cheers = get_db().execute(
+        "SELECT COUNT(*) FROM cheers WHERE learner_id = ? AND seen_at IS NULL", (user["id"],)
+    ).fetchone()[0] if is_learner else 0
+    return {"current_user": user, "scoped_drills": scoped, "game": game_state(user["id"]) if is_learner else None,
+            "new_cheers": new_cheers}
 
 
 def _title(drill_id: str) -> str:
@@ -190,7 +194,52 @@ def dashboard():
         all_badges=game.BADGES,
         topics=game.topic_progress(user_attempts(uid)),
         boards=leaderboards(uid),
+        **_family_context(uid),
     )
+
+
+def _family_context(uid: int) -> dict:
+    """Goals and cheers from a linked parent, and the family code for linking one."""
+    from . import family, family_game
+    db = get_db()
+    goals = [x for x in family.goals_for_learner(uid) if x["status"] != "cancelled"]
+    cheers = db.execute(
+        "SELECT c.id, c.message, c.created_at, c.seen_at, u.name AS parent_name FROM cheers c"
+        " JOIN users u ON u.id = c.parent_id WHERE c.learner_id = ?"
+        " ORDER BY c.seen_at IS NOT NULL, c.created_at DESC, c.id DESC LIMIT 8", (uid,)).fetchall()
+    received = db.execute("SELECT COUNT(*) FROM cheers WHERE learner_id = ?", (uid,)).fetchone()[0]
+    parents = family.parents_of(uid)
+    return {
+        "family_goals": [x for x in goals if x["status"] == "active"]
+                        + [x for x in goals if x["status"] == "reached"][:3],
+        "cheers": cheers,
+        "parents": parents,
+        "family_code": family.live_family_code(uid),
+        "family_badges": family_game.LEARNER_FAMILY_BADGES,
+        "family_badge_keys": family_game.learner_family_badges(received, goals),
+        "first_name": game.first_name,
+    }
+
+
+@bp.post("/family-code")
+@login_required("learner")
+def family_code():
+    from . import family
+    code = family.new_family_code(g.user["id"])
+    flash(f"Your family code is {code}. Give it to your parent to enter on their page. It works once, for a day.")
+    return redirect(url_for("learner.dashboard", _anchor="family")), 303
+
+
+@bp.post("/cheers/<int:cheer_id>/seen")
+@login_required("learner")
+def cheer_seen(cheer_id: int):
+    db = get_db()
+    cur = db.execute("UPDATE cheers SET seen_at = ? WHERE id = ? AND learner_id = ? AND seen_at IS NULL",
+                     (now(), cheer_id, g.user["id"]))
+    db.commit()
+    if cur.rowcount:
+        flash("Your parent will see that you read it.")
+    return redirect(url_for("learner.dashboard", _anchor="family")), 303
 
 
 @bp.post("/join")

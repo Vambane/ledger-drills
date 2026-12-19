@@ -100,7 +100,17 @@ def index():
         course=course_map(levels),
         todays=game.todays_set(attempts) if DRILLS else [],
         levels=levels,
+        home_goals=_home_goals(),
     )
+
+
+def _home_goals() -> list[dict]:
+    """A signed-in learner's running goals from a parent, shown under today's set."""
+    user = g.get("user")
+    if user is None or user["role"] != "learner":
+        return []
+    from .family import goals_for_learner
+    return [x for x in goals_for_learner(user["id"]) if x["status"] == "active"][:2]
 
 
 @bp.get("/drill/<drill_id>")

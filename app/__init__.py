@@ -26,11 +26,11 @@ def create_app(config: dict | None = None) -> Flask:
 
     csrf.init_app(app)
 
-    from . import admin, auth, db, learner, teacher
+    from . import admin, auth, db, family, learner, teacher
     from .routes import bp
     db.init_app(app)
     app.register_blueprint(bp)
-    for module in (auth, learner, teacher, admin):
+    for module in (auth, learner, family, teacher, admin):
         app.register_blueprint(module.bp)
     from .mock import bp as mock_bp
     app.register_blueprint(mock_bp)

@@ -462,3 +462,44 @@ summary { cursor: pointer; font-weight: 600; color: var(--accent); }
   * { transition: none !important; animation: none !important; }
   .confetti { display: none; }
 }
+
+/* Family: parent pages, goals and cheers */
+.two-up { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); margin: 1rem 0; }
+.two-up > .card + .card { margin-top: 0; }
+.kid-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+.kid-card { display: flex; flex-direction: column; gap: 0.6rem; }
+.kid-card + .kid-card { margin-top: 0; }
+.kid-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.kid-head h3 { margin: 0; }
+.kid-card .btn { align-self: flex-start; }
+.kid-facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.kid-facts li { display: flex; flex-direction: column; padding: 0.5rem 0.6rem; border-radius: var(--radius-sm); background: var(--surface-2); }
+.kid-facts strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.kid-facts .meta { font-size: 0.8rem; line-height: 1.2; }
+.goal { padding: 0.7rem 0.9rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); margin: 0.5rem 0; }
+.goal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.goal-head .pill { margin-left: auto; }
+.goal-icon { color: var(--warm); display: inline-flex; }
+.goal-reached { background: var(--accent-tint); border-color: #b9dcdf; }
+.goal-reached .level-bar > span { background: var(--m-mastered); }
+.goal-reached .goal-icon { color: var(--m-mastered); }
+.goal-form { margin-top: 1rem; border-top: 1px solid var(--border-soft); padding-top: 0.6rem; }
+.goal-form h3 { margin: 0.2rem 0; }
+.reward-due { display: flex; align-items: center; gap: 0.4rem; margin: 0.3rem 0; padding: 0.5rem 0.8rem; border-radius: var(--radius-sm); background: var(--warm-bg); border: 1px solid var(--warm-line); color: var(--warm-text); font-weight: 700; }
+.cheer-presets { display: grid; gap: 0.35rem; border: 0; padding: 0; margin: 0; }
+.cheer-presets legend { font-weight: 700; margin-bottom: 0.3rem; }
+.cheer-list { list-style: none; margin: 0; padding: 0; }
+.cheer-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; padding: 0.55rem 0; border-bottom: 1px solid var(--border-soft); }
+.cheer-list li .icon { color: var(--warm); }
+.cheer-list li.new { font-weight: 700; }
+.cheer-chip { display: inline-flex; align-items: center; gap: 0.3rem; }
+.family-badges { margin-top: 1rem; }
+.family-code { font-size: 1.15rem; letter-spacing: 0.12em; padding: 0.15rem 0.5rem; }
+.week-dots { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; gap: 0.35rem; }
+.week-dots li { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--m-empty); color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.week-dots li.on { background: var(--warm); color: #fff; }
+.role-pick { display: grid; gap: 0.6rem; }
+.role-pick label { display: block; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.role-pick label .meta { display: block; margin-left: 1.6rem; }
+.how-points ul { margin: 0; padding-left: 1.2rem; }
+@media (max-width: 34rem) { .kid-facts { grid-template-columns: repeat(2, 1fr); } }

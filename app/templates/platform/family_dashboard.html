@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_ui/macros.html" import icon, badge_tile, goal_card %}
+{% block title %}My family · Ledger drills{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>My family</h1>
+  <p class="lead">Follow your learner's practice, set goals with a reward, and cheer them on. You earn coach points for steady support.</p>
+</div>
+
+<section class="stats" aria-label="Your coach points and check-in streak">
+  <div class="stat-card level">
+    <span class="stat-label">Coach level {{ coach.level }}</span>
+    <strong class="stat-big">{{ coach.title }}</strong>
+    <div class="level-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ coach.level_percent }}" aria-label="Progress to the next coach level">
+      <span style="width: {{ coach.level_percent }}%"></span>
+    </div>
+    <span class="meta">{{ coach.xp }} coach points · {{ coach.next_level - coach.xp }} to level {{ coach.level + 1 }}</span>
+  </div>
+  <div class="stat-card streak">
+    <span class="stat-label">Check-in streak</span>
+    <strong class="stat-big">{{ icon('flame', 22) }} {{ coach.streak }} day{{ '' if coach.streak == 1 else 's' }}</strong>
+    <span class="meta">You checked in today. Come back tomorrow to keep it going. Best: {{ coach.best_streak }}.</span>
+  </div>
+  <div class="stat-card done">
+    <span class="stat-label">Goals reached</span>
+    <strong class="stat-big">{{ coach.goals_met }} of {{ coach.goals_set }}</strong>
+    <span class="meta">{{ coach.cheers }} cheer{{ '' if coach.cheers == 1 else 's' }} sent · {{ coach.badges|length }} of {{ coach_badges|length }} coach badges</span>
+  </div>
+</section>
+
+<section aria-labelledby="kids-title">
+  <h2 id="kids-title">Your learners</h2>
+  {% if kids %}
+  <div class="kid-grid">
+  {% for k in kids %}
+    <article class="card kid-card">
+      <div class="kid-head">
+        <h3><a href="{{ url_for('family.learner', learner_id=k.learner.id) }}">{{ k.learner.name }}</a></h3>
+        {% if k.state.practised_today %}<span class="pill on">{{ icon('check', 14) }} Practised today</span>{% else %}<span class="pill streak">Not yet today</span>{% endif %}
+      </div>
+      <p class="meta">Level {{ k.state.level }} · {{ k.state.title }}</p>
+      <ul class="kid-facts">
+        <li><strong>{{ k.state.streak }}</strong><span class="meta">day streak</span></li>
+        <li><strong>{{ k.week_xp }}</strong><span class="meta">points this week</span></li>
+        <li><strong>{{ k.mastered }}</strong><span class="meta">drills mastered</span></li>
+        <li><strong>{{ k.state.badges|length }}</strong><span class="meta">badges</span></li>
+      </ul>
+      {% for gl in k.goals %}{{ goal_card(gl) }}{% endfor %}
+      {% if k.unrewarded %}<p class="reward-due">{{ icon('gift', 18) }} {{ k.first_name }} reached a goal. Reward due: {{ k.unrewarded[0].reward }}</p>{% endif %}
+      <a class="btn primary" href="{{ url_for('family.learner', learner_id=k.learner.id) }}">See progress, set a goal or cheer</a>
+    </article>
+  {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No learners linked yet. Make your learner's account below, or link to one they already have.</p>
+  {% endif %}
+</section>
+
+<section class="two-up" aria-label="Add a learner">
+  <form method="post" action="{{ url_for('family.create_learner') }}" class="card stack">
+    <h2 class="card-title">Make your learner's account</h2>
+    <p class="meta">They sign in with the username and password you choose here. No email needed.</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="kid-name">Learner's name</label>
+    <input type="text" id="kid-name" name="name" maxlength="100" required autocomplete="off">
+    <label for="kid-username">Username for signing in</label>
+    <input type="text" id="kid-username" name="username" maxlength="30" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. thandi.m">
+    <label for="kid-password">Password (at least {{ min_password }} characters)</label>
+    <input type="password" id="kid-password" name="password" minlength="{{ min_password }}" required autocomplete="new-password">
+    <button type="submit" class="btn primary">Make account</button>
+  </form>
+  <form method="post" action="{{ url_for('family.link') }}" class="card stack">
+    <h2 class="card-title">Link to an account they already have</h2>
+    <p class="meta">Your learner opens My progress, taps "Make a family code" and reads it to you. A code works once, for a day.</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="family-code">Family code</label>
+    <input type="text" id="family-code" name="code" maxlength="16" required autocapitalize="characters" autocomplete="off">
+    <button type="submit" class="btn">Link</button>
+  </form>
+</section>
+
+<section>
+  <h2>Coach badges</h2>
+  <ul class="badge-grid">
+  {% for b in coach_badges %}{{ badge_tile(b, b[0] in coach.badge_keys) }}{% endfor %}
+  </ul>
+</section>
+
+<section class="card how-points">
+  <h2>How coach points work</h2>
+  <ul>
+    <li>Check in on your learner: 5 points, once a day.</li>
+    <li>Send a cheer: 2 points (up to 3 cheers a day count).</li>
+    <li>Set a goal: 5 points. Your learner reaches it: 20 more.</li>
+    <li>Mark a promised reward as given: 5 points.</li>
+  </ul>
+</section>
+{% endblock %}

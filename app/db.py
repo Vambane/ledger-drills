@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL,
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('learner', 'teacher')),
+    role TEXT NOT NULL CHECK (role IN ('learner', 'teacher', 'parent')),
     created_at TEXT NOT NULL,
     is_admin INTEGER NOT NULL DEFAULT 0,
     approved INTEGER NOT NULL DEFAULT 1
@@ -80,7 +80,56 @@ CREATE TABLE IF NOT EXISTS class_scope (
     value TEXT NOT NULL,
     PRIMARY KEY (class_id, kind, value)
 );
+CREATE TABLE IF NOT EXISTS family_links (
+    parent_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    learner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (parent_id, learner_id)
+);
+CREATE TABLE IF NOT EXISTS family_codes (
+    learner_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    code TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS family_goals (
+    id INTEGER PRIMARY KEY,
+    parent_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    learner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('points', 'days', 'drills', 'full_marks')),
+    target INTEGER NOT NULL,
+    reward TEXT NOT NULL DEFAULT '',
+    starts_on TEXT NOT NULL,        -- YYYY-MM-DD, local day
+    ends_on TEXT NOT NULL,          -- YYYY-MM-DD, local day, inclusive
+    created_at TEXT NOT NULL,
+    reward_given_at TEXT,
+    cancelled_at TEXT
+);
+CREATE TABLE IF NOT EXISTS cheers (
+    id INTEGER PRIMARY KEY,
+    parent_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    learner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    message TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    seen_at TEXT
+);
+CREATE TABLE IF NOT EXISTS parent_checkins (
+    parent_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,              -- YYYY-MM-DD, local day
+    PRIMARY KEY (parent_id, day)
+);
 """
+
+USERS_TABLE = """
+CREATE TABLE users (
+    id INTEGER PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('learner', 'teacher', 'parent')),
+    created_at TEXT NOT NULL,
+    is_admin INTEGER NOT NULL DEFAULT 0,
+    approved INTEGER NOT NULL DEFAULT 1
+)"""
 
 
 def now() -> str:
@@ -121,10 +170,34 @@ def _upgrade(conn: sqlite3.Connection) -> None:
     class_cols = {row[1] for row in conn.execute("PRAGMA table_info(classes)")}
     if "leaderboard" not in class_cols:
         conn.execute("ALTER TABLE classes ADD COLUMN leaderboard INTEGER NOT NULL DEFAULT 0")
+    _allow_parent_role(conn)
     if not conn.execute("SELECT 1 FROM users WHERE is_admin = 1").fetchone():
         conn.execute("UPDATE users SET is_admin = 1, approved = 1 WHERE id = "
                      "(SELECT id FROM users WHERE role = 'teacher' ORDER BY id LIMIT 1)")
     conn.commit()
+
+
+def _allow_parent_role(conn: sqlite3.Connection) -> None:
+    """Older databases only allow the learner and teacher roles. SQLite cannot change a
+    CHECK in place, so the users table is rebuilt with the same rows and ids."""
+    sql = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'").fetchone()[0]
+    if "'parent'" in sql or "CHECK" not in sql.upper():
+        return
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF")
+    try:
+        conn.execute("BEGIN")
+        conn.execute(USERS_TABLE.replace("CREATE TABLE users", "CREATE TABLE users_new"))
+        conn.execute("INSERT INTO users_new (id, email, name, password_hash, role, created_at, is_admin, approved)"
+                     " SELECT id, email, name, password_hash, role, created_at, is_admin, approved FROM users")
+        conn.execute("DROP TABLE users")
+        conn.execute("ALTER TABLE users_new RENAME TO users")
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
 
 
 def init_app(app: Flask) -> None:

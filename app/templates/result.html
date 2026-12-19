@@ -49,6 +49,8 @@
 </section>
 {% elif not current_user %}
 <p class="nudge"><a href="{{ url_for('auth.signup') }}">Create a free account</a> to earn points, keep a streak and collect badges.</p>
+{% elif current_user.role == 'parent' %}
+<p class="nudge">You're signed in as a parent, so this try isn't saved. Your learner's drills show on <a href="{{ url_for('family.dashboard') }}">My family</a>.</p>
 {% endif %}
 
 {% set stepped = result.items|length > 1 %}
