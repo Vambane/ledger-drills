@@ -56,7 +56,7 @@
         {% for k, label, unit, lo, hi in goal_kinds %}<option value="{{ k }}">{{ label }} ({{ unit }}, {{ lo }} to {{ hi }})</option>{% endfor %}
       </select>
       <label for="goal-target">Target</label>
-      <input type="number" id="goal-target" name="target" min="1" max="2000" value="5" required>
+      <input type="number" id="goal-target" name="target" min="1" max="2000" value="{{ goal_kinds[0][3] }}" required>
       <label for="goal-days">Days to reach it</label>
       <input type="number" id="goal-days" name="days" min="1" max="31" value="7" required>
       <label for="goal-reward">Reward (optional)</label>

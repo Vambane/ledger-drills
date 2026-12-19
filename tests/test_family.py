@@ -457,3 +457,15 @@ def test_parent_trying_a_drill_is_told_it_is_not_saved(app):
     signup(parent, "mom@example.com", "parent")
     page = parent.post("/drill/fam_full?seed=1", data={"a": "1"}).get_data(as_text=True)
     assert "signed in as a parent, so this try isn" in page
+
+
+def test_goal_form_defaults_make_a_valid_goal(app, family):
+    """Submitting the set-goal form unchanged creates a goal."""
+    import re
+    parent, _learner, kid_id = family
+    page = parent.get(f"/family/learners/{kid_id}").get_data(as_text=True)
+    kind = re.search(r'<select id="goal-kind" name="kind">\s*<option value="(\w+)"', page).group(1)
+    target = re.search(r'id="goal-target"[^>]*value="(\d+)"', page).group(1)
+    days = re.search(r'id="goal-days"[^>]*value="(\d+)"', page).group(1)
+    parent.post(f"/family/learners/{kid_id}/goals", data={"kind": kind, "target": target, "days": days})
+    assert query(app, "SELECT COUNT(*) AS n FROM family_goals")[0]["n"] == 1
