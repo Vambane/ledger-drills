@@ -4,11 +4,11 @@ Free CAPS Accounting practice for Grades 10 to 12. Each drill gives fresh figure
 seed, the ledger engine computes the model answer, and the marker gives line-by-line
 feedback with own-figure credit.
 
-69 drills cover every CAPS Accounting topic:
+80 drills cover every CAPS Accounting topic:
 
 | Grade | Paper | Drills |
 |---|---|---|
-| 10 | Paper 1 (single paper) | 24 |
+| 10 | Paper 1 (single paper) | 35 |
 | 11 | Paper 1 (single paper) | 16 |
 | 12 | Paper 1 | 11 |
 | 12 | Paper 2 | 18 |
@@ -21,6 +21,8 @@ Also in the app:
 - **Accounts and classes:** learners, parents and teachers sign in with an email or a username; teachers make classes with join codes, assign drills with due dates, see results, export CSV, set exam scope and resolve queried marks.
 - **Learner dashboard:** saved attempts, progress by topic and mistakes grouped by error type.
 - **Template editor** (teachers): write a General Journal drill with amount ranges, preview it and save it as a new drill.
+
+Grade 10 covers every topic of the DBE 2023/24 Grade 10 Annual Teaching Plan, which the DBE kept for 2026, term by term: 15 drills in term 1, 9 in term 2, 7 in term 3 and 4 in term 4. See [SOURCES.md](SOURCES.md) for the topic-by-topic check.
 
 Sources and licences: see [SOURCES.md](SOURCES.md). Every drill is marked awaiting a teacher check (`checked=False` in `curriculum.py`).
 

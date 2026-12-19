@@ -88,5 +88,6 @@ class YearEndAdjustmentsDrill(JournalDrill):
 
 
 DRILL = register(YearEndAdjustmentsDrill())
-place(DRILL.id, CapsPlacement(10, 2, 1, "Financial accounting of a sole trader: year-end "
-                              "adjustments", MTG_SRC))
+place(DRILL.id, CapsPlacement(10, 3, 1, "Year-end accounting procedures: year-end adjustments "
+                              "(stock deficit, consumables, depreciation, bad debts, accrued and "
+                              "deferred income and expenses, correction of errors)", MTG_SRC))

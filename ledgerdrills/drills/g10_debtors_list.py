@@ -76,5 +76,5 @@ class DebtorsListDrill(FieldsDrill):
 
 
 DRILL = register(DebtorsListDrill())
-place(DRILL.id, CapsPlacement(10, 1, 1, "Reconciliations: preparation of debtors' and creditors' "
-                              "lists to agree to control accounts", CAPS_SRC))
+place(DRILL.id, CapsPlacement(10, 2, 1, "Reconciliations: preparation of the debtors' list to agree "
+                              "to the Debtors control account", CAPS_SRC))

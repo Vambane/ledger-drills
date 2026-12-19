@@ -16,9 +16,12 @@ from ..marking import FieldSpec, MarkResult, mark_choices, mark_fields, mark_jou
 from ..money import fmt, money, parse_money
 from .base import Question
 
-CAPS_SRC = ("caps-accounting-fet",)
-MTG_SRC = ("caps-accounting-fet", "mtg-accounting-gr12")
-SOURCE_CAPS = "Method follows the DBE CAPS Accounting curriculum (FET Phase, Grade 10)."
+# Every Grade 10 drill is placed against CAPS and the DBE 2023/24 Grade 10 Annual Teaching Plan
+# (kept for 2026 by DBE Circular S19 of 2025).
+CAPS_SRC = ("caps-accounting-fet", "atp-accounting-gr10-2023")
+MTG_SRC = CAPS_SRC + ("mtg-accounting-gr12",)
+SOURCE_CAPS = ("Method follows the DBE CAPS Accounting curriculum (FET Phase, Grade 10) and the "
+               "DBE Grade 10 Annual Teaching Plan.")
 SOURCE_MTG = (SOURCE_CAPS + " Formats and terms informed by Mind the Gap Grade 12 Accounting "
               "(DBE, CC BY-NC-SA).")
 

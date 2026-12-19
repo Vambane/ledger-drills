@@ -7,8 +7,13 @@ from ..curriculum import CapsPlacement, place
 from . import register
 from ._g10 import BUSINESSES, CAPS_SRC, SOURCE_CAPS, FieldsDrill, Pick
 
-OPTIONS = ("Prudence", "Materiality", "Business entity rule", "Going concern", "Matching")
+OPTIONS = ("Historical cost", "Prudence", "Materiality", "Business entity rule", "Going concern",
+           "Matching")
 POOL = [
+    ("A delivery van is recorded at the R280 000 paid for it, though the same van now sells for "
+     "R300 000.", "Historical cost"),
+    ("Land bought for R500 000 stays in the books at R500 000 after its market value rises.",
+     "Historical cost"),
     ("A debtor who cannot be traced is written off instead of being kept as an asset.",
      "Prudence"),
     ("Damaged stock is valued at the lower amount it can now be sold for, not at cost.",
@@ -42,9 +47,10 @@ class GaapPrinciplesDrill(FieldsDrill):
         picks = rng.sample(POOL, 5)
         items = [Pick(f"p{i + 1}", f"{i + 1}. {text}", OPTIONS, answer)
                  for i, (text, answer) in enumerate(picks)]
-        notes = ("Prudence: do not overstate assets or profit. Materiality: treat an item by how "
-                 "much it matters to users. Business entity: keep the owner's private affairs out "
-                 "of the business books. Going concern: assume the business carries on. Matching: "
+        notes = ("Historical cost: record assets at the price paid for them. Prudence: do not "
+                 "overstate assets or profit. Materiality: treat an item by how much it matters "
+                 "to users. Business entity: keep the owner's private affairs out of the "
+                 "business books. Going concern: assume the business carries on. Matching: "
                  "put income and expenses in the period they belong to.")
         q = self.question(seed, f"{business} applies GAAP. Choose the principle applied in each "
                           "situation.", [("Business", f"{business}, {town}")], items, notes,
@@ -53,5 +59,5 @@ class GaapPrinciplesDrill(FieldsDrill):
 
 
 DRILL = register(GaapPrinciplesDrill())
-place(DRILL.id, CapsPlacement(10, 1, 1, "Accounting principles: GAAP (prudence, materiality, "
-                              "business entity rule, going concern, matching)", CAPS_SRC))
+place(DRILL.id, CapsPlacement(10, 1, 1, "Accounting principles: GAAP (historical cost, prudence, "
+                              "materiality, business entity rule, going concern, matching)", CAPS_SRC))

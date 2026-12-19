@@ -64,6 +64,6 @@ class CostAccountingDrill(FieldsDrill):
 
 
 DRILL = register(CostAccountingDrill())
-place(DRILL.id, CapsPlacement(10, 3, 1, "Cost accounting: cost concepts (direct and indirect "
+place(DRILL.id, CapsPlacement(10, 4, 1, "Cost accounting: cost concepts (direct and indirect "
                               "materials and labour, factory overheads, prime cost, fixed and "
                               "variable costs) and basic calculations", CAPS_SRC))

@@ -20,8 +20,9 @@ class CapsPlacement:
 
 CAPS: dict[str, CapsPlacement] = {
     "g10-general-journal": CapsPlacement(
-        10, 1, 1, "Financial Accounting of a sole trader: General Journal",
-        ("caps-accounting-fet",)),
+        10, 1, 1, "Financial Accounting of a sole trader: General Journal (bad debts, interest on "
+        "overdue accounts, correction of errors and other non-cash transactions)",
+        ("caps-accounting-fet", "atp-accounting-gr10-2023")),
     "g11-partnership-appropriation": CapsPlacement(
         11, 1, 1, "Financial Accounting of partnerships: salaries to partners, interest on capital, "
         "appropriation of profit", ("caps-accounting-fet",)),
