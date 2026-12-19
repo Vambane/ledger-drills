@@ -28,6 +28,7 @@ def test_invalid_entries_raise(dr, cr, amt):
 @pytest.mark.parametrize("text,expected", [
     ("R 12 500,50", D("12500.50")), ("12,500.50", D("12500.50")),
     ("(300)", D("-300.00")), ("", None), ("abc", None), (None, None),
+    ("33,33%", D("33.33")), ("33.33 %", D("33.33")), ("-2,5%", D("-2.50")), ("%", None), ("50%%", None),
 ])
 def test_parse_money(text, expected):
     assert parse_money(text) == expected

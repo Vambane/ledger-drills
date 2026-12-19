@@ -84,6 +84,21 @@ def test_field_check_accepts_the_model_answer(client, drill_id):
     assert set(marked.codes) & {CORRECT, OWN_FIGURE}
 
 
+def test_a_percentage_typed_with_its_sign_is_marked_right(client):
+    """33,33% and 33,33 mean the same answer, in the instant check and in the final marking."""
+    drill_id = "g11-partnership-ratios"
+    drill = DRILLS[drill_id]
+    q = drill.generate(9)
+    key = q.fields[0][0]
+    expected = {it.key: it for it in drill.mark(q, {}).items}[key].expected
+    assert expected.endswith("%")
+    answers = {k: "" for k, _ in q.fields}
+    answers[key] = expected                      # e.g. "33,33%", exactly as the app shows it
+    assert check(client, drill_id, 9, field=key, **answers)["ok"] is True
+    marked = {it.key: it for it in drill.mark(q, answers).items}[key]
+    assert CORRECT in marked.codes
+
+
 def test_check_rejects_bad_input(client):
     drill_id = JOURNAL_IDS[0]
     assert client.post(f"/drill/{drill_id}/check?seed=1", data={"step": "99", "part": "debit"}).status_code == 400
