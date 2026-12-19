@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import mastery_bar, badge_icon, icon %}
 {% block title %}My progress · Ledger drills{% endblock %}
 {% block content %}
 <h1>My progress</h1>
@@ -14,7 +15,7 @@
   </div>
   <div class="stat-card streak">
     <span class="stat-label">Daily streak</span>
-    <strong class="stat-big">🔥 {{ state.streak }} day{{ '' if state.streak == 1 else 's' }}</strong>
+    <strong class="stat-big">{{ icon('flame', 22) }} {{ state.streak }} day{{ '' if state.streak == 1 else 's' }}</strong>
     <span class="meta">{% if state.practised_today %}You practised today. See you tomorrow!{% elif state.streak %}Do a drill today to keep it going.{% else %}Do a drill today to start a streak.{% endif %} Best: {{ state.best_streak }}.</span>
   </div>
   <div class="stat-card done">
@@ -27,10 +28,10 @@
 <section>
   <h2>Badges</h2>
   <ul class="badge-grid">
-  {% for key, name, how, icon, colour in all_badges %}
+  {% for key, name, how, _emoji, colour in all_badges %}
     {% set earned = key in state.badge_keys %}
     <li class="badge{{ '' if earned else ' locked' }}">
-      <span class="badge-icon {{ colour }}" aria-hidden="true">{{ icon }}</span>
+      {{ badge_icon(key, colour) }}
       <strong>{{ name }}</strong>
       <span class="meta">{{ how }}</span>
       <span class="sr-only">{{ 'Earned' if earned else 'Not earned yet' }}</span>
@@ -52,7 +53,7 @@
 
 <section>
   <h2>Topic map</h2>
-  <p class="muted">How many drills you've tried in each topic. Tap a topic to try the next one.</p>
+  <p class="muted">Your mastery of each topic. Tap a topic to try its next drill.</p>
   {% for g in topics %}
   <details class="topic-map"{% if g.tried %} open{% endif %}>
     <summary>Grade {{ g.grade }} <span class="meta">{{ g.tried }} of {{ g.total }} drills tried</span></summary>
@@ -60,10 +61,10 @@
     {% for t in g.topics %}
       <li>
         <div class="topic-head">
-          {% if t.next %}<a href="{{ url_for('main.question', drill_id=t.next) }}">{{ t.topic }}</a>{% else %}<span>{{ t.topic }}</span> <span class="pill on">Cleared</span>{% endif %}
-          <span class="meta">{{ t.tried }}/{{ t.total }}{% if t.best is not none %} · best average {{ t.best }}%{% endif %}</span>
+          {% if t.next %}<a href="{{ url_for('main.question', drill_id=t.next) }}">{{ t.topic }}</a>{% else %}<span>{{ t.topic }}</span> <span class="pill on">All tried</span>{% endif %}
+          <span class="meta">{{ t.tried }}/{{ t.total }} tried{% if t.best is not none %} · best average {{ t.best }}%{% endif %}</span>
         </div>
-        <div class="topic-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ t.percent }}" aria-label="{{ t.topic }} drills tried"><span style="width: {{ t.percent }}%"></span></div>
+        {{ mastery_bar(t.mastery) }}
       </li>
     {% endfor %}
     </ul>

@@ -1,0 +1,41 @@
+{#- Small shared pieces for the Course map look. -#}
+
+{# Four-step mastery bar. level: a dict from game.MASTERY_INFO. #}
+{% macro mastery_bar(level, label=true) -%}
+<span class="mastery m-{{ level.key }}">
+  <span class="mastery-steps" aria-hidden="true">{% for i in range(4) %}<i class="{{ 'on' if i < level.steps else '' }}"></i>{% endfor %}</span>
+  {%- if label %}<span class="mastery-label">{{ level.label }}</span>{% else %}<span class="sr-only">{{ level.label }}</span>{% endif %}
+</span>
+{%- endmacro %}
+
+{# A small dot for a topic's mastery, used in the sidebar. #}
+{% macro mastery_dot(level) -%}
+<i class="dot m-{{ level.key }}" aria-hidden="true"></i><span class="sr-only">{{ level.label }}: </span>
+{%- endmacro %}
+
+{# Line icons drawn in CSS colour (currentColor), so they work offline and need no emoji. #}
+{% macro icon(name, size=20) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == 'flame' %}<path d="M12 3c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-7z"/>
+{%- elif name == 'check' %}<path d="M5 12l5 5 9-10"/>
+{%- elif name == 'sprout' %}<path d="M12 21V11M12 11c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/>
+{%- elif name == 'rocket' %}<path d="M5 15c-1 2-1 4-1 5 1 0 3 0 5-1M9 15l-3-3c2-5 6-9 12-9 0 6-4 10-9 12zM14 10a1.5 1.5 0 1 0 0-.01"/>
+{%- elif name == 'medal' %}<circle cx="12" cy="15" r="5"/><path d="M8 3l4 7 4-7M12 13v4"/>
+{%- elif name == 'target' %}<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>
+{%- elif name == 'gem' %}<path d="M6 4h12l3 5-9 11L3 9zM3 9h18M9 4l3 16 3-16"/>
+{%- elif name == 'arrow-up' %}<path d="M4 17l6-6 4 4 6-7M14 8h6v6"/>
+{%- elif name == 'bolt' %}<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>
+{%- elif name == 'compass' %}<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>
+{%- elif name == 'trophy' %}<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 2 4 4 4M16 6h4c0 3-2 4-4 4M12 13v4M8 20h8"/>
+{%- elif name == 'book' %}<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5"/>
+{%- else %}<circle cx="12" cy="12" r="8"/>{% endif %}
+</svg>
+{%- endmacro %}
+
+{# Badge icon by badge key; the emoji in game.BADGES is kept for older pages but not shown here. #}
+{% macro badge_icon(key, colour, size=22) -%}
+{%- set names = {'first_drill': 'sprout', 'ten_drills': 'rocket', 'fifty_drills': 'medal', 'full_marks': 'target',
+  'five_full': 'gem', 'comeback': 'arrow-up', 'streak_3': 'flame', 'streak_7': 'bolt', 'explorer': 'compass',
+  'topic_done': 'check', 'term_done': 'trophy'} -%}
+<span class="badge-icon {{ colour }}" aria-hidden="true">{{ icon(names.get(key, 'medal'), size) }}</span>
+{%- endmacro %}

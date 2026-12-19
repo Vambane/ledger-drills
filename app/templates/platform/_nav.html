@@ -1,10 +1,13 @@
+{% from "_ui/macros.html" import icon %}
 {% if current_user %}
   {% if current_user.role == 'teacher' %}<a href="{{ url_for('teacher.dashboard') }}">My classes</a> <a href="{{ url_for('teacher.disputes') }}">Queried marks</a>{% if current_user.is_admin %} <a href="{{ url_for('admin.index') }}">Admin</a>{% endif %}
-  {% else %}<a href="{{ url_for('learner.dashboard') }}">My progress</a>{% if game %} <a class="chip" href="{{ url_for('learner.dashboard') }}" aria-label="Level {{ game.level }}, {{ game.xp }} points, {{ game.streak }}-day streak">Lv {{ game.level }} · {{ game.xp }} pts{% if game.streak %} · 🔥 {{ game.streak }}{% endif %}</a>{% endif %}{% endif %}
+  {% else %}<a href="{{ url_for('learner.dashboard') }}"{% if request.endpoint == 'learner.dashboard' %} aria-current="page"{% endif %}>My progress</a>{% if game %}
+  {% if game.streak %}<span class="nav-streak">{{ icon('flame', 18) }}{{ game.streak }}-day streak</span>{% endif %}
+  <a class="chip" href="{{ url_for('learner.dashboard') }}" aria-label="Level {{ game.level }}, {{ game.xp }} points, {{ game.streak }}-day streak">Lv {{ game.level }} · {{ game.xp }} pts</a>{% endif %}{% endif %}
   <form class="inline" method="post" action="{{ url_for('auth.signout') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit" class="link">Sign out ({{ current_user.name }})</button>
   </form>
 {% else %}
-  <a href="{{ url_for('auth.signin') }}">Sign in</a> <a href="{{ url_for('auth.signup') }}">Sign up</a>
+  <a href="{{ url_for('auth.signin') }}">Sign in</a> <a class="chip" href="{{ url_for('auth.signup') }}">Sign up free</a>
 {% endif %}

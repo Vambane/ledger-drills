@@ -1,23 +1,109 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import mastery_bar, mastery_dot %}
 {% block content %}
-<h1>Practice drills</h1>
-<p class="lead">CAPS Accounting practice with instant marking. Each drill gives fresh figures every time.</p>
-{% include "platform/_scope_first.html" %}
-{% for grade, drills in by_grade.items() %}
-<section class="grade">
-  <h2>Grade {{ grade }}</h2>
-  {% if drills %}
-  <ul class="drill-list">
-    {% for d in drills %}
-    <li>
-      <a href="{{ url_for('main.question', drill_id=d.id) }}">{{ d.title }}</a>
-      <span class="meta">Paper {{ d.paper }} · {{ d.topic }}{% if caps.get(d.id) %} · CAPS Term {{ caps[d.id].term }}{% if not caps[d.id].checked %} · awaiting teacher check{% endif %}{% endif %}</span>
-    </li>
+<div class="course-layout">
+  <aside class="course-nav" aria-label="Courses">
+    {% for c in course %}
+    <section class="course-nav-grade">
+      <p class="eyebrow">Course</p>
+      <p class="course-nav-title"><a href="#grade-{{ c.grade }}">Grade {{ c.grade }} Accounting</a></p>
+      {% if current_user and current_user.role == 'learner' %}
+      <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ c.percent_mastered }}" aria-label="Grade {{ c.grade }} drills mastered"><span style="width: {{ c.percent_mastered }}%"></span></div>
+      <p class="meta">{{ c.percent_mastered }}% of drills mastered</p>
+      {% endif %}
+      <details{% if loop.first %} open{% endif %}>
+        <summary>{{ c.total }} drills by term</summary>
+        {% for t in c.terms %}
+        <p class="course-nav-term">{% if t.term %}Term {{ t.term }}{% else %}Not yet placed in a term{% endif %}</p>
+        <ul>
+          {% for tp in t.topics %}
+          <li><a href="#{{ tp.anchor }}">{{ mastery_dot(tp.mastery) }}{{ tp.topic }}</a></li>
+          {% endfor %}
+        </ul>
+        {% endfor %}
+      </details>
+    </section>
     {% endfor %}
-  </ul>
-  {% else %}
-  <p class="muted">No drills yet.</p>
-  {% endif %}
-</section>
-{% endfor %}
+  </aside>
+
+  <div class="course-main">
+    {% if current_user and current_user.role == 'learner' %}
+    <div class="page-head">
+      <h1>Hello, {{ current_user.name.split(' ')[0] }}</h1>
+      <p class="lead">{% if game and game.streak %}You've practised {{ game.streak }} day{{ '' if game.streak == 1 else 's' }} in a row. {% endif %}Today's set is picked from your skills below.</p>
+    </div>
+    {% else %}
+    <div class="page-head">
+      <h1>Practice drills</h1>
+      <p class="lead">CAPS Accounting practice with instant marking. Each drill gives fresh figures every time.</p>
+    </div>
+    {% endif %}
+
+    {% if todays %}
+    <section class="card todays" aria-labelledby="todays-title">
+      <h2 id="todays-title">{% if current_user and current_user.role == 'learner' %}Today's set{% else %}Start here{% endif %}</h2>
+      <ol class="todays-list">
+        {% for t in todays %}
+        <li class="kind-{{ t.kind }}">
+          <span class="todays-num" aria-hidden="true">{{ loop.index }}</span>
+          <span class="todays-text">
+            <a href="{{ url_for('main.question', drill_id=t.drill.id) }}"><strong>{{ t.label }}:</strong> {{ t.drill.title }}</a>
+            <span class="meta">{{ t.reason }}</span>
+          </span>
+          <span class="meta todays-topic">Grade {{ t.drill.grade }} · {{ t.drill.topic }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      <div class="actions">
+        <a class="btn primary" href="{{ url_for('main.question', drill_id=todays[0].drill.id) }}">{% if current_user and current_user.role == 'learner' %}Start today's set{% else %}Try the first drill{% endif %}</a>
+        {% if not current_user %}<a class="btn" href="{{ url_for('auth.signup') }}">Create a free account to save progress</a>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% include "platform/_scope_first.html" %}
+
+    {% if current_user and current_user.role == 'learner' %}
+    <ul class="mastery-legend" aria-label="What the bars mean">
+      <li>{{ mastery_bar({'key': 'mastered', 'label': 'Mastered: full marks twice', 'steps': 4}) }}</li>
+      <li>{{ mastery_bar({'key': 'solid', 'label': 'Solid: best of 70% or more', 'steps': 3}) }}</li>
+      <li>{{ mastery_bar({'key': 'getting_there', 'label': 'Getting there', 'steps': 2}) }}</li>
+      <li>{{ mastery_bar({'key': 'not_started', 'label': 'Not started', 'steps': 0}) }}</li>
+    </ul>
+    {% endif %}
+
+    {% for c in course %}
+    <section class="grade" id="grade-{{ c.grade }}">
+      <h2>Grade {{ c.grade }}</h2>
+      {% if not c.total %}
+      <p class="muted">No drills yet.</p>
+      {% endif %}
+      {% for t in c.terms %}
+      <div class="term">
+        <h3>{% if t.term %}Term {{ t.term }}{% else %}Not yet placed in a term{% endif %}</h3>
+        {% for tp in t.topics %}
+        <div class="card skill-group" id="{{ tp.anchor }}">
+          <div class="skill-group-head">
+            <h4>{{ tp.topic }}</h4>
+            {% if current_user and current_user.role == 'learner' %}{{ mastery_bar(tp.mastery) }}{% endif %}
+          </div>
+          <ul class="skill-list">
+            {% for r in tp.rows %}{% set d = r.drill %}
+            <li class="skill-row">
+              <span class="skill-name">
+                <a href="{{ url_for('main.question', drill_id=d.id) }}">{{ d.title }}</a>
+                <span class="meta">Paper {{ d.paper }} · {{ d.topic }}{% if caps.get(d.id) and not caps[d.id].checked %} · awaiting teacher check{% endif %}</span>
+              </span>
+              {% if current_user and current_user.role == 'learner' %}{{ mastery_bar(r.mastery) }}{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
 {% endblock %}

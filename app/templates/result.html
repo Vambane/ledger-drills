@@ -1,72 +1,120 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import mastery_bar, badge_icon, icon %}
 {% block title %}Results: {{ q.title }} · Ledger drills{% endblock %}
 {% block content %}
-<p class="crumb">Grade {{ q.grade }} · Paper {{ q.paper }} · {{ q.topic }}</p>
+<nav class="crumb" aria-label="Where you are">
+  <a href="{{ url_for('main.index') }}#grade-{{ q.grade }}">Grade {{ q.grade }}</a>
+  <span aria-hidden="true">/</span><span>Paper {{ q.paper }} · {{ q.topic }}</span>
+</nav>
 <h1>{{ q.title }}</h1>
 
 {% set perfect = result.available and result.awarded == result.available %}
-<div class="result-hero{{ ' perfect' if perfect else '' }}">
-  <p class="score">Score: <strong>{{ result.awarded }} / {{ result.available }}</strong></p>
-  <p class="cheer">{{ cheer }}</p>
-</div>
+{% set pct = (100 * result.awarded / result.available)|round|int if result.available else 0 %}
+<section class="card result-hero{{ ' perfect' if perfect else '' }}">
+  <div class="ring" style="--pct: {{ pct }}" aria-hidden="true"><span>{{ pct }}%</span></div>
+  <div class="result-text">
+    <p class="score">Score: <strong>{{ result.awarded }} / {{ result.available }}</strong></p>
+    <p class="cheer">{{ cheer }}</p>
+  </div>
+  {% if reward %}
+  <div class="result-points">
+    <span class="xp-gain">+{{ reward.xp }} points</span>
+    {% if reward.state.streak >= 2 %}<span class="pill streak">{{ icon('flame', 16) }}{{ reward.state.streak }}-day streak</span>{% endif %}
+  </div>
+  {% endif %}
+</section>
 
 {% if reward %}
-<section class="reward" aria-label="Points earned">
+<section class="card reward" aria-label="Points earned">
   {% if perfect or reward.new_badges or reward.level_up %}<div class="confetti" aria-hidden="true">{% for i in range(18) %}<i></i>{% endfor %}</div>{% endif %}
-  <div class="reward-row">
-    <span class="xp-gain">+{{ reward.xp }} points</span>
-    {% if reward.level_up %}<span class="pill level-up">Level up! Level {{ reward.state.level }}: {{ reward.state.title }}</span>{% endif %}
-    {% if reward.state.streak >= 2 %}<span class="pill streak">🔥 {{ reward.state.streak }}-day streak</span>{% endif %}
+  <div class="reward-cols">
+    <div>
+      {% if reward.level_up %}<p class="pill level-up">Level up! Level {{ reward.state.level }}: {{ reward.state.title }}</p>{% endif %}
+      <p class="card-title">Level {{ reward.state.level }}: {{ reward.state.title }}</p>
+      <div class="level-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ reward.state.level_percent }}" aria-label="Progress to the next level">
+        <span style="width: {{ reward.state.level_percent }}%"></span>
+      </div>
+      <p class="meta">Level {{ reward.state.level }} · {{ reward.state.xp }} points · {{ reward.state.next_level - reward.state.xp }} to level {{ reward.state.level + 1 }}</p>
+    </div>
+    {% if skill %}
+    <div>
+      <p class="card-title">Your {{ q.topic }} skill</p>
+      {{ mastery_bar(skill) }}
+    </div>
+    {% endif %}
   </div>
-  <div class="level-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ reward.state.level_percent }}" aria-label="Progress to the next level">
-    <span style="width: {{ reward.state.level_percent }}%"></span>
-  </div>
-  <p class="meta">Level {{ reward.state.level }} · {{ reward.state.xp }} points · {{ reward.state.next_level - reward.state.xp }} to level {{ reward.state.level + 1 }}</p>
   {% for b in reward.new_badges %}
-  <div class="badge-new"><span class="badge-icon {{ b.colour }}" aria-hidden="true">{{ b.icon }}</span><div><strong>New badge: {{ b.name }}</strong><br><span class="meta">{{ b.how }}</span></div></div>
+  <div class="badge-new">{{ badge_icon(b.key, b.colour) }}<div><strong>New badge: {{ b.name }}</strong><br><span class="meta">{{ b.how }}</span></div></div>
   {% endfor %}
 </section>
 {% elif not current_user %}
 <p class="nudge"><a href="{{ url_for('auth.signup') }}">Create a free account</a> to earn points, keep a streak and collect badges.</p>
 {% endif %}
 
-<table class="results">
-  <thead>
-    <tr><th>Item</th><th>Marks</th><th>Your answer</th><th>Expected</th><th>Feedback</th></tr>
-  </thead>
-  <tbody>
-  {% for item in result.items %}
-    {% set full = item.awarded == item.available %}
-    <tr class="{{ 'ok' if full else 'bad' }}">
-      <td data-label="Item">{{ item.label }}</td>
-      <td data-label="Marks"><span class="mark" aria-label="{{ 'correct' if full else 'incorrect' }}">{{ '✓' if full else '✗' }}</span> {{ item.awarded }} / {{ item.available }}</td>
-      <td data-label="Your answer">{{ item.given or '(blank)' }}</td>
-      <td data-label="Expected">{{ item.expected }}</td>
-      <td data-label="Feedback">
-        {% for code in item.codes %}<div class="msg">{{ messages.get(code, code) }}</div>{% endfor %}
-      </td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+{% set stepped = result.items|length > 1 %}
+<div class="drill-layout" {% if stepped %}data-stepper{% endif %}>
+  <aside class="drill-side">
+    <section class="card step-nav" aria-label="Your marks">
+      <p class="eyebrow">Your marks</p>
+      <ol>
+        {% for item in result.items %}{% set full = item.awarded == item.available %}
+        <li><button type="button" class="step-link {{ 'ok' if full else 'bad' }}" data-step-to="{{ loop.index0 }}">
+          <span class="step-num">{% if full %}{{ icon('check', 14) }}{% else %}!{% endif %}</span>
+          <span>{{ item.label }}</span><span class="step-marks">{{ item.awarded }}/{{ item.available }}</span>
+        </button></li>
+        {% endfor %}
+      </ol>
+    </section>
+  </aside>
 
-{% include "platform/_dispute_form.html" %}
+  <div class="drill-main">
+    <div class="result-steps steps">
+      {% for item in result.items %}{% set full = item.awarded == item.available %}
+      <section class="card step result-item {{ 'ok' if full else 'bad' }}" data-step aria-label="{{ item.label }}">
+        <div class="result-item-head">
+          <h2>{{ item.label }}</h2>
+          <span class="mark" aria-label="{{ 'correct' if full else 'incorrect' }}">{{ '✓' if full else '✗' }} {{ item.awarded }} / {{ item.available }}</span>
+        </div>
+        <dl class="answer-compare">
+          <div><dt>Your answer</dt><dd>{{ item.given or '(blank)' }}</dd></div>
+          <div><dt>Expected</dt><dd>{{ item.expected }}</dd></div>
+        </dl>
+        <div class="feedback">
+          {% for code in item.codes %}<p class="msg">{{ messages.get(code, code) }}</p>{% endfor %}
+        </div>
+        {% if stepped %}
+        <div class="step-buttons" hidden data-step-buttons>
+          {% if not loop.first %}<button type="button" class="btn" data-step-prev>Back</button>{% endif %}
+          {% if not loop.last %}<button type="button" class="btn primary" data-step-next>Next</button>{% endif %}
+        </div>
+        {% endif %}
+      </section>
+      {% endfor %}
+    </div>
+    {% if stepped %}<p><button type="button" class="btn quiet" data-step-all hidden>Show all marks</button></p>{% endif %}
 
-{% if q.notes %}<section class="notes"><h2>Worked solution</h2><p>{{ q.notes }}</p></section>{% endif %}
-{% if q.source %}<p class="meta">{{ q.source }}</p>{% endif %}
-{% if q.model_answer %}
-<h2>Model answer</h2>
-<table class="facts model">
-  <tbody>
-  {% for label, value in q.model_answer %}
-    <tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% endif %}
+    {% include "platform/_dispute_form.html" %}
 
-<div class="actions">
-  <a class="btn primary" href="{{ url_for('main.question', drill_id=q.drill_id, seed=q.seed) }}">Try again with the same figures</a>
-  <a class="btn" href="{{ url_for('main.question', drill_id=q.drill_id) }}">New figures</a>
+    {% if q.notes %}<section class="card notes"><h2>Worked solution</h2><p>{{ q.notes }}</p></section>{% endif %}
+    {% if q.source %}<p class="meta">{{ q.source }}</p>{% endif %}
+    {% if q.model_answer %}
+    <section class="card">
+      <h2>Model answer</h2>
+      <table class="facts model">
+        <tbody>
+        {% for label, value in q.model_answer %}
+          <tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    <div class="actions">
+      <a class="btn primary" href="{{ url_for('main.question', drill_id=q.drill_id, seed=q.seed) }}">Try again with the same figures</a>
+      <a class="btn" href="{{ url_for('main.question', drill_id=q.drill_id) }}">New figures</a>
+      <a class="btn quiet" href="{{ url_for('main.index') }}">Back to the course</a>
+    </div>
+  </div>
 </div>
 {% endblock %}

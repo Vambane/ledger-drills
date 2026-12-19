@@ -61,10 +61,16 @@ Signed-in learners earn points for practice, so steady work feels rewarding. Poi
 - **Levels:** every level needs 50 more points than the last, from "Trainee bookkeeper" upward.
 - **Daily streak:** counts days in a row with at least one drill, in South African time (`APP_TZ_OFFSET_HOURS`, default 2).
 - **Badges:** 11 milestones such as first drill, full marks, a comeback on a drill you got wrong, a 7-day streak and finishing a CAPS term.
-- **Topic map:** shows how many drills you have tried in each CAPS topic and links to the next one.
+- **Mastery:** every drill moves through four levels: Not started, Getting there, Solid (a best score of 70% or more) and Mastered (full marks twice). Topics and terms show the average of their drills.
+- **Today's set:** the course page suggests three drills each day: a weak spot to fix, a drill that is nearly mastered, and something new in your grade.
+- **Topic map:** shows your mastery of each CAPS topic and links to the next drill.
 - **Class leaderboard:** off by default. A teacher can switch it on per class. It shows this week's points with first names only.
 
-Everything is worked out from saved attempts, so nothing new is stored apart from the leaderboard switch. The look is plain offline CSS with the system font; layout ideas came from 21st.dev, and no code was copied.
+Everything is worked out from saved attempts, so nothing new is stored apart from the leaderboard switch.
+
+## Look and feel
+
+The "Course map" look is calm and clean: a dark teal top bar, a sidebar that lists each grade's topics by CAPS term, and mastery bars for every skill. Journal drills show one transaction at a time with Back and Next, and the results page walks through each mark the same way (`app/static/app.js`). Without JavaScript every step simply shows on one page, and marking is unchanged either way. Everything works offline: the stylesheet is plain CSS, the icons are inline SVG, and the Source Sans 3 font is bundled in `app/static/fonts` under the SIL Open Font License (`OFL.txt`).
 
 ## For developers
 
