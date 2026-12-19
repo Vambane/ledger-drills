@@ -40,7 +40,7 @@ Ledger drills runs entirely on one computer. It uses no AI service, no paid host
    - **Mac:** double-click `start.command` (the first time, right-click it and choose **Open**)
    - **Linux:** run `./start.sh`
 3. The first start sets things up and needs internet once, for about a minute. After that it starts offline.
-4. Your browser opens at http://localhost:5050. Keep the black window open while you use the app, and close it to stop.
+4. Your browser opens at http://localhost:5050. Keep the black window open while you use the app, and close it to stop. It opens on the sign-in page: sign in, create an account, or choose **Practise without an account** to go straight to the drills (also at http://localhost:5050/learn).
 
 **If the page says "Access to localhost was denied" (HTTP 403):** another program is using the port. On a Mac this is usually AirPlay Receiver on port 5000, which is why the app uses 5050. Start it on another port, for example `./start.sh --port 5051`, and open that address.
 

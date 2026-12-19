@@ -769,6 +769,7 @@ details.grade-map[open] > summary { margin-bottom: 0.6rem; }
 .auth-card input[type="text"], .auth-card input[type="email"], .auth-card input[type="password"] { min-height: 3.2rem; font-size: 1.05rem; border-width: 3px; border-radius: 16px; }
 .auth-card .stack .btn.big { justify-self: stretch; margin-top: 0.9rem; }
 .auth-foot { margin: 1.1rem 0 0; padding-top: 1rem; border-top: 2px solid var(--border-soft); font-weight: 700; }
+.auth-alt { margin: 0.9rem 0 0; }
 .auth-side { flex-direction: column; align-items: flex-start; justify-content: center; margin: 0; }
 .auth-side h2 { margin: 0 0 0.8rem; font-size: 1.7rem; color: #fff; }
 .auth-side .hero-art { align-self: center; width: 13rem; max-width: 80%; }

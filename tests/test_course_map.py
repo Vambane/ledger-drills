@@ -100,7 +100,7 @@ def test_course_page_shows_todays_set_and_mastery_for_a_learner(app):
 
 
 def test_course_page_for_visitors_has_no_mastery_bars(app):
-    html = app.test_client().get("/").get_data(as_text=True)
+    html = app.test_client().get("/learn").get_data(as_text=True)
     assert "Start here" in html and "Practice drills" in html
     assert 'class="mastery ' not in html
 

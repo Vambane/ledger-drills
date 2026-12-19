@@ -107,6 +107,19 @@ def course_map(levels: dict[str, dict]) -> list[dict]:
 
 @bp.get("/")
 def index():
+    """Home: the sign-in page for visitors who are not signed in, the course for everyone else."""
+    if g.get("user") is None:
+        return render_template("platform/signin.html", error=None, email="", home=True)
+    return _course_page()
+
+
+@bp.get("/learn")
+def learn():
+    """The course: every drill by grade, CAPS term and topic. Open to everyone, signed in or not."""
+    return _course_page()
+
+
+def _course_page():
     by_grade = {
         g: sorted((d for d in DRILLS.values() if d.grade == g), key=lambda d: (d.paper, d.topic, d.title))
         for g in GRADES

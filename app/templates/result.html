@@ -3,7 +3,7 @@
 {% block title %}Results: {{ q.title }} · Ledger drills{% endblock %}
 {% block content %}
 <nav class="crumb" aria-label="Where you are">
-  <a href="{{ url_for('main.index') }}#grade-{{ q.grade }}">Grade {{ q.grade }}</a>
+  <a href="{{ url_for('main.learn') }}#grade-{{ q.grade }}">Grade {{ q.grade }}</a>
   <span aria-hidden="true">/</span><span>Paper {{ q.paper }} · {{ q.topic }}</span>
 </nav>
 <h1>{{ q.title }}</h1>
@@ -115,7 +115,7 @@
     <div class="actions">
       <a class="btn primary" href="{{ url_for('main.question', drill_id=q.drill_id, seed=q.seed) }}">Try again with the same figures</a>
       <a class="btn" href="{{ url_for('main.question', drill_id=q.drill_id) }}">New figures</a>
-      <a class="btn quiet" href="{{ url_for('main.index') }}">Back to the course</a>
+      <a class="btn quiet" href="{{ url_for('main.learn') }}">Back to the course</a>
     </div>
   </div>
 </div>

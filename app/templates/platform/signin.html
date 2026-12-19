@@ -4,11 +4,12 @@
 {% block content %}
 <div class="auth">
   <section class="auth-card" aria-labelledby="signin-title">
-    <p class="eyebrow">Welcome back</p>
+    <p class="eyebrow">{% if home %}Welcome to Ledger drills{% else %}Welcome back{% endif %}</p>
     <h1 id="signin-title">Sign in</h1>
-    <p class="lead">Pick up your streak where you left it.</p>
+    <p class="lead">{% if home %}Practise CAPS Accounting one step at a time. Sign in to pick up your streak.{% else %}Pick up your streak where you left it.{% endif %}</p>
     {% if error %}<div class="errors" role="alert"><p>{{ error }}</p></div>{% endif %}
-    <form method="post" class="stack">
+    {% set nxt = request.args.get('next') %}
+    <form method="post" action="{{ url_for('auth.signin', next=nxt) if nxt else url_for('auth.signin') }}" class="stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="email">Email or username</label>
       <input type="text" id="email" name="email" value="{{ email }}" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false">
@@ -18,6 +19,7 @@
     </form>
     <p class="meta">Forgot your password? A parent linked to you can set a new one on their page, or ask the person who runs this copy of Ledger drills.</p>
     <p class="auth-foot">New here? <a href="{{ url_for('auth.signup') }}">Create an account</a>. Drills work without one; an account saves your progress.</p>
+    <p class="auth-alt"><a class="btn" href="{{ url_for('main.learn') }}">{{ icon('book', 18) }} Practise without an account</a></p>
   </section>
   <aside class="page-hero auth-side" aria-label="What an account keeps">
     {{ hero_art('key') }}
