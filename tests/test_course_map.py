@@ -121,3 +121,11 @@ def test_results_page_lists_each_item_as_a_step(app):
     html = c.post(f"/drill/{FakeDrill.id}?seed=1", data={}).get_data(as_text=True)
     assert html.count("data-step-to=") == 2 and html.count("data-step ") + html.count("data-step>") >= 2
     assert "Show all marks" in html
+
+
+def test_topic_anchors_are_unique_when_a_topic_spans_two_terms():
+    from ledgerdrills.drills import DRILLS
+    from app.routes import course_map
+    anchors = [tp["anchor"] for c in course_map({}) for t in c["terms"] for tp in t["topics"]]
+    assert len(anchors) == len(set(anchors))
+    assert len({d.topic for d in DRILLS.values() if d.grade == 11 and d.topic == "Partnerships"}) == 1
