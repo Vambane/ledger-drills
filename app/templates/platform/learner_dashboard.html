@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui/macros.html" import mastery_bar, badge_icon, icon %}
+{% from "_ui/macros.html" import mastery_bar, badge_icon, icon, badge_tile, goal_card %}
 {% block title %}My progress · Ledger drills{% endblock %}
 {% block content %}
 <h1>My progress</h1>
@@ -24,6 +24,35 @@
     <span class="meta">{{ state.badges|length }} of {{ all_badges|length }} badges</span>
   </div>
 </section>
+
+{% if parents or cheers or family_goals %}
+<section id="family" aria-labelledby="family-title">
+  <h2 id="family-title">From your family</h2>
+  <div class="two-up">
+    <div class="card">
+      <h3 class="card-title">Goals</h3>
+      {% for gl in family_goals %}
+        {{ goal_card(gl, first_name(gl.parent_name)) }}
+        {% if gl.status == 'reached' %}<p class="reward-due">{{ icon('trophy', 18) }} Goal reached!{% if gl.reward and not gl.rewarded %} Your reward: {{ gl.reward }}{% endif %}</p>{% endif %}
+      {% else %}<p class="muted">No goals right now. Ask your parent to set one with a reward.</p>{% endfor %}
+    </div>
+    <div class="card">
+      <h3 class="card-title">Cheers</h3>
+      {% if cheers %}<ul class="cheer-list">{% for c in cheers %}
+        <li class="{{ 'new' if not c.seen_at else '' }}">{{ icon('heart', 16) }} {{ c.message }} <span class="meta">{{ first_name(c.parent_name) }}, {{ c.created_at[:10] }}</span>
+          {% if not c.seen_at %}<form method="post" action="{{ url_for('learner.cheer_seen', cheer_id=c.id) }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn">Thanks!</button>
+          </form>{% endif %}
+        </li>
+      {% endfor %}</ul>{% else %}<p class="muted">No cheers yet.</p>{% endif %}
+    </div>
+  </div>
+  <ul class="badge-grid family-badges">
+  {% for b in family_badges %}{{ badge_tile(b, b[0] in family_badge_keys) }}{% endfor %}
+  </ul>
+</section>
+{% endif %}
 
 <section>
   <h2>Badges</h2>
@@ -131,6 +160,16 @@
     <li>{{ d.title }}: {{ d.label }} <span class="meta">{{ d.status }}</span>{% if d.teacher_note %}<br>Teacher: {{ d.teacher_note }}{% endif %}</li>
   {% endfor %}</ul>
   {% else %}<p class="muted">None.</p>{% endif %}
+</section>
+
+<section{% if not (parents or cheers or family_goals) %} id="family"{% endif %}>
+  <h2>My family</h2>
+  {% if parents %}<p>Following your progress: {% for p in parents %}{{ p.name }}{{ ', ' if not loop.last }}{% endfor %}.</p>{% else %}<p class="muted">No parent linked yet. A linked parent can set goals with rewards and send you cheers.</p>{% endif %}
+  {% if family_code %}<p>Your family code: <code class="family-code">{{ family_code }}</code> <span class="meta">Give it to your parent. It works once, for a day.</span></p>{% endif %}
+  <form method="post" action="{{ url_for('learner.family_code') }}" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn">{{ 'Make a new family code' if family_code else 'Make a family code' }}</button>
+  </form>
 </section>
 
 <section>

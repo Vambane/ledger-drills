@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui/macros.html" import mastery_bar, mastery_dot %}
+{% from "_ui/macros.html" import mastery_bar, mastery_dot, goal_card %}
 {% block content %}
 <div class="course-layout">
   <aside class="course-nav" aria-label="Courses">
@@ -58,6 +58,13 @@
         <a class="btn primary" href="{{ url_for('main.question', drill_id=todays[0].drill.id) }}">{% if current_user and current_user.role == 'learner' %}Start today's set{% else %}Try the first drill{% endif %}</a>
         {% if not current_user %}<a class="btn" href="{{ url_for('auth.signup') }}">Create a free account to save progress</a>{% endif %}
       </div>
+    </section>
+    {% endif %}
+
+    {% if home_goals %}
+    <section class="card" aria-labelledby="home-goals-title">
+      <h2 id="home-goals-title">Family goal{{ 's' if home_goals|length > 1 }}</h2>
+      {% for gl in home_goals %}{{ goal_card(gl) }}{% endfor %}
     </section>
     {% endif %}
 

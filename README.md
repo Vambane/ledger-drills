@@ -15,9 +15,10 @@ feedback with own-figure credit.
 
 Also in the app:
 
-- **Admin:** the first teacher approves other teachers and resets passwords.
+- **Admin:** the first teacher or parent to sign up approves teachers and resets passwords.
+- **Parent accounts** (`/family/`): a parent makes their learner's account (or links to one with a family code), follows their progress, sets goals with rewards and sends cheers.
 - **Mock papers** (`/mock/`): a full paper for a grade and paper from one seed (Grade 12 aims at 150 marks in 2 hours), marked in one submit with worked solutions.
-- **Accounts and classes:** learners and teachers sign in; teachers make classes with join codes, assign drills with due dates, see results, export CSV, set exam scope and resolve queried marks.
+- **Accounts and classes:** learners, parents and teachers sign in with an email or a username; teachers make classes with join codes, assign drills with due dates, see results, export CSV, set exam scope and resolve queried marks.
 - **Learner dashboard:** saved attempts, progress by topic and mistakes grouped by error type.
 - **Template editor** (teachers): write a General Journal drill with amount ranges, preview it and save it as a new drill.
 
@@ -41,7 +42,9 @@ Ledger drills runs entirely on one computer. It uses no AI service, no paid host
 
 **If the page says "Access to localhost was denied" (HTTP 403):** another program is using the port. On a Mac this is usually AirPlay Receiver on port 5000, which is why the app uses 5050. Start it on another port, for example `./start.sh --port 5051`, and open that address.
 
-**The first teacher to sign up becomes the admin.** Other teachers can sign in once the admin approves them on the Admin page. There is no email offline, so if someone forgets their password, the admin resets it there and passes on the temporary password. Teachers can delete their own drill templates.
+**Accounts:** sign up as a learner, a parent or a teacher. An email address or a username both work, and nothing is ever emailed. **The first teacher or parent to sign up becomes the admin** of that copy. Parents need no approval, because they only see learners linked to them. Other teachers can sign in once the admin approves them on the Admin page. There is no email offline, so if someone forgets their password, a linked parent sets a new one on their learner's page, or the admin resets it on the Admin page and passes on the temporary password.
+
+**Set up a parent and a learner:** sign up as a parent, then use "Make your learner's account" on My family to choose your learner's name, username and password. If your learner already has an account, they tap "Make a family code" on My progress and you enter that code (it works once, for a day). Teachers can delete their own drill templates.
 
 **Use one laptop for a whole class:** start it with `start.bat --lan` (Windows) or `./start.sh --lan` (Mac and Linux). The window shows an address such as `http://192.168.1.20:5050`. Learners on the same Wi-Fi type that address into their browser. If they can't connect, allow Python through the laptop's firewall when it asks.
 
@@ -49,7 +52,7 @@ Ledger drills runs entirely on one computer. It uses no AI service, no paid host
 
 - **Back up:** stop the app, then copy the `data` folder to a USB stick or cloud drive.
 - **Restore or move to a new laptop:** put the `data` folder back in the same place and start the app.
-- Keep the `data` folder private. It holds learners' names, email addresses and the key that signs sign-ins.
+- Keep the `data` folder private. It holds learners' names, email addresses or usernames, and the key that signs sign-ins.
 
 **Install on a laptop with no internet at all:** on a computer that has internet, open a terminal in the project folder and run `pip download -r requirements.txt -d wheels`. This makes a `wheels` folder. Copy the whole project folder to the offline laptop, and the start script installs from `wheels` with no internet.
 
@@ -60,13 +63,26 @@ Signed-in learners earn points for practice, so steady work feels rewarding. Poi
 - **Points:** 5 for finishing a drill, 1 per mark earned, 10 more for full marks, and 5 more for beating an earlier score on the same drill. Only the first 20 attempts each day earn points, so points reward steady practice over cramming.
 - **Levels:** every level needs 50 more points than the last, from "Trainee bookkeeper" upward.
 - **Daily streak:** counts days in a row with at least one drill, in South African time (`APP_TZ_OFFSET_HOURS`, default 2).
-- **Badges:** 11 milestones such as first drill, full marks, a comeback on a drill you got wrong, a 7-day streak and finishing a CAPS term.
+- **Badges:** 13 milestones such as first drill, full marks, a comeback on a drill you got wrong, a 7-day streak, a first Mastered drill, a 30-day streak and finishing a CAPS term. Three family badges come from a linked parent: a first cheer, a first goal reached and three goals reached.
 - **Mastery:** every drill moves through four levels: Not started, Getting there, Solid (a best score of 70% or more) and Mastered (full marks twice). Topics and terms show the average of their drills.
 - **Today's set:** the course page suggests three drills each day: a weak spot to fix, a drill that is nearly mastered, and something new in your grade.
 - **Topic map:** shows your mastery of each CAPS topic and links to the next drill.
 - **Class leaderboard:** off by default. A teacher can switch it on per class. It shows this week's points with first names only.
 
-Everything is worked out from saved attempts, so nothing new is stored apart from the leaderboard switch.
+- **Family goals:** a linked parent sets up to three goals at a time (points, practice days, drills, or full marks on different drills) for 1 to 31 days, with an optional reward. The learner sees a progress bar on the course page and My progress.
+- **Cheers:** a parent picks a ready-made cheer or writes one (up to 140 characters). The learner sees "1 new cheer" in the top bar and taps Thanks!, and the parent sees it was read.
+
+Learner points, levels and badges are worked out from saved attempts, so nothing new is stored for them apart from the leaderboard switch.
+
+## Parent coach points
+
+Parents are gamified too, to reward steady, kind support. Coach points never change a learner's mark.
+
+- **Coach points:** 5 for checking in on your learner (once a day), 2 per cheer (up to 3 a day), 5 for setting a goal, 20 more when your learner reaches it, and 5 for marking a promised reward as given.
+- **Coach levels:** from "New supporter" through "Cheerleader" and "Head coach" to "Family legend". Each level needs 40 more points than the last.
+- **Check-in streak:** days in a row you opened My family or your learner's page.
+- **Coach badges:** 9, such as First look, Steady support (7-day check-in streak), Number one fan (10 cheers), Team win (a goal reached) and Promise kept (a reward given).
+- **Your learner's page:** level, streak, the last 7 days, this week's points, badges, mastery by topic, recent drills and the mistakes to work on together.
 
 ## Look and feel
 
@@ -104,7 +120,7 @@ ledgerdrills/        pure Python, no Flask
   mock.py            mock paper assembly and marking
   templates.py       teacher-written General Journal templates
   drills/            one module per drill, found automatically; _*.py are helpers
-app/                 Flask app: drills, mock papers, sign-in (auth), learner, teacher, db
+app/                 Flask app: drills, mock papers, sign-in (auth), learner, family (parents), teacher, db
 tests/               pytest and Hypothesis tests
 run_local.py         offline launcher; start.bat, start.command, start.sh wrap it
 render.yaml          optional online demo (Render)

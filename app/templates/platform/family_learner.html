@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% from "_ui/macros.html" import icon, badge_icon, mastery_bar, goal_card %}
+{% block title %}{{ kid.name }} · My family · Ledger drills{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('family.dashboard') }}">My family</a> <span aria-hidden="true">/</span> <span>{{ kid.name }}</span></p>
+<div class="page-head">
+  <h1>{{ kid.name }}</h1>
+  <p class="lead">Signs in as <code>{{ kid.email }}</code>. {% if s.state.practised_today %}Practised today.{% elif s.state.streak %}Hasn't practised yet today: a cheer might help keep the {{ s.state.streak }}-day streak.{% else %}No practice today yet.{% endif %}</p>
+</div>
+
+<section class="stats" aria-label="Level, streak and this week">
+  <div class="stat-card level">
+    <span class="stat-label">Level {{ s.state.level }}</span>
+    <strong class="stat-big">{{ s.state.title }}</strong>
+    <div class="level-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ s.state.level_percent }}" aria-label="Progress to the next level"><span style="width: {{ s.state.level_percent }}%"></span></div>
+    <span class="meta">{{ s.state.xp }} points · {{ s.state.attempts }} drills done</span>
+  </div>
+  <div class="stat-card streak">
+    <span class="stat-label">Daily streak</span>
+    <strong class="stat-big">{{ icon('flame', 22) }} {{ s.state.streak }} day{{ '' if s.state.streak == 1 else 's' }}</strong>
+    <ol class="week-dots" aria-label="Practice in the last 7 days">
+      {% for d in week %}<li class="{{ 'on' if d.on else '' }}"><span aria-hidden="true">{{ d.day.strftime('%a')[0] }}</span><span class="sr-only">{{ d.day.strftime('%A') }}: {{ 'practised' if d.on else 'no practice' }}</span></li>{% endfor %}
+    </ol>
+  </div>
+  <div class="stat-card done">
+    <span class="stat-label">This week</span>
+    <strong class="stat-big">{{ s.week_xp }} points</strong>
+    <span class="meta">{{ s.mastered }} drill{{ '' if s.mastered == 1 else 's' }} mastered · {{ s.state.badges|length }} of {{ all_badges|length }} badges</span>
+  </div>
+</section>
+
+<section class="two-up">
+  <div class="card" id="goals">
+    <h2 class="card-title">Goals</h2>
+    {% set shown = goals|selectattr('status', 'in', ['active', 'reached'])|list %}
+    {% for gl in shown[:6] %}
+      {{ goal_card(gl) }}
+      {% if gl.status == 'reached' and gl.reward and not gl.rewarded %}
+      <form method="post" action="{{ url_for('family.reward_given', goal_id=gl.id) }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn primary">{{ icon('gift', 16) }} Mark reward as given</button>
+      </form>
+      {% elif gl.status == 'active' %}
+      <form method="post" action="{{ url_for('family.cancel_goal', goal_id=gl.id) }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn quiet">Cancel this goal</button>
+      </form>
+      {% endif %}
+    {% else %}<p class="muted">No goals yet. A small goal with a reward is a great way to start.</p>{% endfor %}
+
+    <form method="post" action="{{ url_for('family.set_goal', learner_id=kid.id) }}" class="stack goal-form">
+      <h3>Set a goal</h3>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="goal-kind">Goal</label>
+      <select id="goal-kind" name="kind">
+        {% for k, label, unit, lo, hi in goal_kinds %}<option value="{{ k }}">{{ label }} ({{ unit }}, {{ lo }} to {{ hi }})</option>{% endfor %}
+      </select>
+      <label for="goal-target">Target</label>
+      <input type="number" id="goal-target" name="target" min="1" max="2000" value="{{ goal_kinds[0][3] }}" required>
+      <label for="goal-days">Days to reach it</label>
+      <input type="number" id="goal-days" name="days" min="1" max="31" value="7" required>
+      <label for="goal-reward">Reward (optional)</label>
+      <input type="text" id="goal-reward" name="reward" maxlength="100" placeholder="e.g. Pizza on Friday">
+      <button type="submit" class="btn primary">Set goal</button>
+    </form>
+  </div>
+
+  <div class="card" id="cheers">
+    <h2 class="card-title">Send a cheer</h2>
+    <form method="post" action="{{ url_for('family.cheer', learner_id=kid.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <fieldset class="cheer-presets">
+        <legend>Pick one</legend>
+        {% for p in presets %}<label><input type="radio" name="preset" value="{{ p }}"{% if loop.first %} checked{% endif %}> {{ p }}</label>{% endfor %}
+      </fieldset>
+      <label for="cheer-message">Or write your own (up to 140 characters)</label>
+      <input type="text" id="cheer-message" name="message" maxlength="140">
+      <button type="submit" class="btn primary">{{ icon('heart', 16) }} Send cheer</button>
+    </form>
+    {% if cheers %}
+    <h3>Sent</h3>
+    <ul class="cheer-list">{% for c in cheers %}
+      <li>{{ c.message }} <span class="meta">{{ c.created_at[:10] }} · {{ 'Seen' if c.seen_at else 'Not seen yet' }}</span></li>
+    {% endfor %}</ul>
+    {% endif %}
+  </div>
+</section>
+
+<section>
+  <h2>Badges</h2>
+  <ul class="badge-grid">
+  {% for key, name, how, _emoji, colour in all_badges %}
+    {% set earned = key in s.state.badge_keys %}
+    <li class="badge{{ '' if earned else ' locked' }}">{{ badge_icon(key, colour) }}<strong>{{ name }}</strong><span class="meta">{{ how }}</span><span class="sr-only">{{ 'Earned' if earned else 'Not earned yet' }}</span></li>
+  {% endfor %}
+  </ul>
+</section>
+
+<section>
+  <h2>Skills by topic</h2>
+  {% for g in topics %}
+  <details class="topic-map"{% if g.tried %} open{% endif %}>
+    <summary>Grade {{ g.grade }} <span class="meta">{{ g.tried }} of {{ g.total }} drills tried</span></summary>
+    <ul class="topic-list">
+    {% for t in g.topics %}
+      <li><div class="topic-head"><span>{{ t.topic }}</span><span class="meta">{{ t.tried }}/{{ t.total }} tried{% if t.best is not none %} · best average {{ t.best }}%{% endif %}</span></div>{{ mastery_bar(t.mastery) }}</li>
+    {% endfor %}
+    </ul>
+  </details>
+  {% endfor %}
+</section>
+
+<section class="two-up">
+  <div class="card">
+    <h2 class="card-title">Recent drills</h2>
+    {% if recent %}<ul class="drill-list">{% for a in recent %}
+      <li>{{ a.title }}: <strong>{{ a.awarded }} / {{ a.available }}</strong> <span class="meta">{{ a.created_at[:10] }}</span></li>
+    {% endfor %}</ul>{% else %}<p class="muted">No drills done yet.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2 class="card-title">What to work on together</h2>
+    {% if mistakes %}<ul class="drill-list">{% for code, n in mistakes %}
+      <li>{{ messages.get(code, code) }} <span class="meta">({{ n }})</span></li>
+    {% endfor %}</ul>{% else %}<p class="muted">No mistakes saved yet.</p>{% endif %}
+  </div>
+</section>
+
+<section class="two-up">
+  <form method="post" action="{{ url_for('family.set_password', learner_id=kid.id) }}" class="card stack">
+    <h2 class="card-title">Forgot their password?</h2>
+    <p class="meta">Set a new one and tell them.</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="new-password">New password (at least {{ min_password }} characters)</label>
+    <input type="password" id="new-password" name="password" minlength="{{ min_password }}" required autocomplete="new-password">
+    <button type="submit" class="btn">Set new password</button>
+  </form>
+  <form method="post" action="{{ url_for('family.unlink', learner_id=kid.id) }}" class="card stack">
+    <h2 class="card-title">Stop following</h2>
+    <p class="meta">Unlinks you from {{ kid.name }}. Their account and progress stay.</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn quiet">Unlink</button>
+  </form>
+</section>
+{% endblock %}

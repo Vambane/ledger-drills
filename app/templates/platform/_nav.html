@@ -1,7 +1,9 @@
 {% from "_ui/macros.html" import icon %}
 {% if current_user %}
-  {% if current_user.role == 'teacher' %}<a href="{{ url_for('teacher.dashboard') }}">My classes</a> <a href="{{ url_for('teacher.disputes') }}">Queried marks</a>{% if current_user.is_admin %} <a href="{{ url_for('admin.index') }}">Admin</a>{% endif %}
+  {% if current_user.role == 'parent' %}<a href="{{ url_for('family.dashboard') }}"{% if request.endpoint and request.endpoint.startswith('family.') %} aria-current="page"{% endif %}>My family</a>{% if current_user.is_admin %} <a href="{{ url_for('admin.index') }}">Admin</a>{% endif %}
+  {% elif current_user.role == 'teacher' %}<a href="{{ url_for('teacher.dashboard') }}">My classes</a> <a href="{{ url_for('teacher.disputes') }}">Queried marks</a>{% if current_user.is_admin %} <a href="{{ url_for('admin.index') }}">Admin</a>{% endif %}
   {% else %}<a href="{{ url_for('learner.dashboard') }}"{% if request.endpoint == 'learner.dashboard' %} aria-current="page"{% endif %}>My progress</a>{% if game %}
+  {% if new_cheers %}<a class="chip cheer-chip" href="{{ url_for('learner.dashboard', _anchor='family') }}">{{ icon('heart', 16) }}{{ new_cheers }} new cheer{{ '' if new_cheers == 1 else 's' }}</a>{% endif %}
   {% if game.streak %}<span class="nav-streak">{{ icon('flame', 18) }}{{ game.streak }}-day streak</span>{% endif %}
   <a class="chip" href="{{ url_for('learner.dashboard') }}" aria-label="Level {{ game.level }}, {{ game.xp }} points, {{ game.streak }}-day streak">Lv {{ game.level }} · {{ game.xp }} pts</a>{% endif %}{% endif %}
   <form class="inline" method="post" action="{{ url_for('auth.signout') }}">

@@ -5,11 +5,12 @@
 {% if error %}<div class="errors" role="alert"><p>{{ error }}</p></div>{% endif %}
 <form method="post" class="stack narrow">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label for="email">Email</label>
-  <input type="email" id="email" name="email" value="{{ email }}" required autocomplete="email">
+  <label for="email">Email or username</label>
+  <input type="text" id="email" name="email" value="{{ email }}" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false">
   <label for="password">Password</label>
   <input type="password" id="password" name="password" required autocomplete="current-password">
   <button type="submit" class="btn primary">Sign in</button>
 </form>
+<p class="meta">Forgot your password? A parent linked to you can set a new one on their page, or ask the person who runs this copy of Ledger drills.</p>
 <p>New here? <a href="{{ url_for('auth.signup') }}">Create an account</a>. Drills work without one; an account saves your progress.</p>
 {% endblock %}

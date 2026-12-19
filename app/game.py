@@ -44,6 +44,8 @@ BADGES = (
     ("explorer", "Explorer", "Try drills in 5 different topics.", "🧭", "teal"),
     ("topic_done", "Topic cleared", "Try every drill in one topic.", "✅", "green"),
     ("term_done", "Term complete", "Try every drill for one CAPS term in a grade.", "🏆", "yellow"),
+    ("first_mastered", "Mastered it", "Get full marks twice on the same drill.", "⭐", "indigo"),
+    ("streak_30", "Month of practice", "Practise 30 days in a row.", "📅", "purple"),
 )
 BADGE_INFO = {b[0]: {"key": b[0], "name": b[1], "how": b[2], "icon": b[3], "colour": b[4]} for b in BADGES}
 
@@ -139,6 +141,7 @@ def _groups(key) -> dict:
 
 def compute(attempts, now: date | None = None) -> GameState:
     """attempts: rows with drill_id, awarded, available, created_at, oldest first."""
+    attempts = list(attempts)
     now = now or today()
     state = GameState()
     best: dict[str, float] = {}
@@ -193,6 +196,8 @@ def compute(attempts, now: date | None = None) -> GameState:
         "explorer": len({(DRILLS[d].grade, DRILLS[d].topic) for d in live}) >= 5,
         "topic_done": any(ids <= live for ids in topics.values()),
         "term_done": any(ids <= live for ids in terms.values()),
+        "first_mastered": any(level["key"] == "mastered" for level in drill_mastery(attempts).values()),
+        "streak_30": state.best_streak >= 30,
     }
     state.badges = [BADGE_INFO[k] for k, _n, *_ in BADGES if earned[k]]
     return state

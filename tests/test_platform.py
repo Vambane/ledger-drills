@@ -116,7 +116,7 @@ def test_signup_hashes_password_and_signs_in(app):
 def test_signup_validation_and_duplicates(app):
     c = app.test_client()
     assert signup(c, "a@example.com", password="short").status_code == 400
-    assert signup(c, "not-an-email").status_code == 400
+    assert signup(c, "not an email!").status_code == 400  # not an email, and not a valid username
     assert signup(c, "a@example.com", role="admin").status_code == 400
     assert signup(c, "a@example.com").status_code == 302
     r = signup(app.test_client(), "A@example.com")

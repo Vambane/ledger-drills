@@ -28,6 +28,14 @@
 {%- elif name == 'compass' %}<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>
 {%- elif name == 'trophy' %}<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 2 4 4 4M16 6h4c0 3-2 4-4 4M12 13v4M8 20h8"/>
 {%- elif name == 'book' %}<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5"/>
+{%- elif name == 'star' %}<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z"/>
+{%- elif name == 'calendar' %}<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>
+{%- elif name == 'eye' %}<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+{%- elif name == 'megaphone' %}<path d="M3 10v4h4l7 4V6L7 10zM17 9a4 4 0 0 1 0 6M7 14l1 5h3l-1-4"/>
+{%- elif name == 'heart' %}<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>
+{%- elif name == 'flag' %}<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>
+{%- elif name == 'gift' %}<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-2-4-6-4-6-1s6 1 6 1zM12 8c2-4 6-4 6-1s-6 1-6 1z"/>
+{%- elif name == 'users' %}<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.5 4 2.5 4 6"/>
 {%- else %}<circle cx="12" cy="12" r="8"/>{% endif %}
 </svg>
 {%- endmacro %}
@@ -36,6 +44,30 @@
 {% macro badge_icon(key, colour, size=22) -%}
 {%- set names = {'first_drill': 'sprout', 'ten_drills': 'rocket', 'fifty_drills': 'medal', 'full_marks': 'target',
   'five_full': 'gem', 'comeback': 'arrow-up', 'streak_3': 'flame', 'streak_7': 'bolt', 'explorer': 'compass',
-  'topic_done': 'check', 'term_done': 'trophy'} -%}
+  'topic_done': 'check', 'term_done': 'trophy', 'first_mastered': 'star', 'streak_30': 'calendar'} -%}
 <span class="badge-icon {{ colour }}" aria-hidden="true">{{ icon(names.get(key, 'medal'), size) }}</span>
+{%- endmacro %}
+
+
+{# One badge tile. b: (key, name, how, icon name, colour); earned: bool. #}
+{% macro badge_tile(b, earned) -%}
+<li class="badge{{ '' if earned else ' locked' }}">
+  <span class="badge-icon {{ b[4] }}" aria-hidden="true">{{ icon(b[3], 22) }}</span>
+  <strong>{{ b[1] }}</strong>
+  <span class="meta">{{ b[2] }}</span>
+  <span class="sr-only">{{ 'Earned' if earned else 'Not earned yet' }}</span>
+</li>
+{%- endmacro %}
+
+{# A goal a parent set, with its progress bar. g: a dict from family_game.goal_progress. #}
+{% macro goal_card(g, who=none) -%}
+<div class="goal goal-{{ g.status }}">
+  <div class="goal-head">
+    <span class="goal-icon" aria-hidden="true">{{ icon('trophy' if g.status == 'reached' else 'flag', 20) }}</span>
+    <strong>{{ g.label }}: {{ g.target }} {{ g.unit }}</strong>
+    <span class="pill{{ ' on' if g.status == 'reached' else '' }}">{% if g.status == 'reached' %}Reached{% elif g.status == 'active' %}{{ g.days_left }} day{{ '' if g.days_left == 1 else 's' }} left{% elif g.status == 'missed' %}Ended{% else %}Cancelled{% endif %}</span>
+  </div>
+  <div class="level-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ g.percent }}" aria-label="Goal progress"><span style="width: {{ g.percent }}%"></span></div>
+  <span class="meta">{{ g.value }} of {{ g.target }} {{ g.unit }}{% if who %} · set by {{ who }}{% endif %}{% if g.reward %} · Reward: {{ g.reward }}{% if g.rewarded %} (given){% endif %}{% endif %}</span>
+</div>
 {%- endmacro %}
