@@ -1,18 +1,36 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import icon, hero_art, sec_title %}
 {% block title %}My classes · Ledger drills{% endblock %}
 {% block content %}
-<h1>My classes</h1>
-<p><a href="{{ url_for('teacher.disputes') }}">Queried marks: {{ open_disputes }} open</a></p>
+<section class="page-hero" aria-labelledby="classes-title">
+  <div class="hero-text">
+    <p class="eyebrow">Teacher</p>
+    <h1 id="classes-title">My classes</h1>
+    <p class="lead">Give learners a join code, assign drills with a due date and see every result.</p>
+    <ul class="hero-chips" aria-label="Totals">
+      <li class="hero-chip sun">{{ icon('school', 16) }}{{ classes|length }} class{{ '' if classes|length == 1 else 'es' }}</li>
+      <li class="hero-chip">{{ icon('users', 16) }}{{ classes|sum(attribute='size') }} learner{{ '' if classes|sum(attribute='size') == 1 else 's' }}</li>
+    </ul>
+    <div class="actions"><a class="btn sun" href="{{ url_for('teacher.disputes') }}">{{ icon('inbox', 18) }} Queried marks: {{ open_disputes }} open</a></div>
+  </div>
+  {{ hero_art('class') }}
+</section>
+
+{{ sec_title('Your classes', 'school') }}
 {% if classes %}
-<table class="results">
-  <thead><tr><th>Class</th><th>Join code</th><th>Learners</th></tr></thead>
-  <tbody>{% for c in classes %}
-    <tr><td data-label="Class"><a href="{{ url_for('teacher.class_detail', class_id=c.id) }}">{{ c.name }}</a></td>
-      <td data-label="Join code"><code>{{ c.join_code }}</code></td><td data-label="Learners">{{ c.size }}</td></tr>
-  {% endfor %}</tbody>
-</table>
-{% else %}<p class="muted">No classes yet.</p>{% endif %}
-<form method="post" action="{{ url_for('teacher.create_class') }}" class="stack narrow">
+<div class="card-grid">
+  {% for c in classes %}
+  <article class="panel class-card">
+    <h3><a href="{{ url_for('teacher.class_detail', class_id=c.id) }}">{{ c.name }}</a></h3>
+    <p class="meta">Join code <code class="code-chip">{{ c.join_code }}</code> · {{ c.size }} learner{{ '' if c.size == 1 else 's' }}</p>
+    <a class="btn primary" href="{{ url_for('teacher.class_detail', class_id=c.id) }}">Open class</a>
+  </article>
+  {% endfor %}
+</div>
+{% else %}<p class="empty">{{ icon('school', 20) }} No classes yet.</p>{% endif %}
+
+<form method="post" action="{{ url_for('teacher.create_class') }}" class="panel stack narrow-panel">
+  <h2 class="sec-title"><span class="sec-icon" aria-hidden="true">{{ icon('plus', 20) }}</span>New class</h2>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label for="name">New class name</label>
   <input type="text" id="name" name="name" maxlength="100" required placeholder="e.g. 12A Accounting 2027">

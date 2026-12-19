@@ -1,24 +1,38 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import icon, hero_art %}
 {% block title %}Queried marks · Ledger drills{% endblock %}
 {% block content %}
-<h1>Queried marks</h1>
-<p>{% if status == 'open' %}Open · <a href="{{ url_for('teacher.disputes', status='resolved') }}">Resolved</a>{% else %}<a href="{{ url_for('teacher.disputes') }}">Open</a> · Resolved{% endif %}</p>
+<section class="page-hero" aria-labelledby="disputes-title">
+  <div class="hero-text">
+    <p class="eyebrow">Teacher</p>
+    <h1 id="disputes-title">Queried marks</h1>
+    <p class="lead">Marks your learners think are wrong. Open the same figures, decide, and leave them a note.</p>
+  </div>
+  {{ hero_art('paper') }}
+</section>
+<nav class="tabs" aria-label="Show">
+  <a href="{{ url_for('teacher.disputes') }}"{% if status == 'open' %} aria-current="page"{% endif %}>Open</a>
+  <a href="{{ url_for('teacher.disputes', status='resolved') }}"{% if status != 'open' %} aria-current="page"{% endif %}>Resolved</a>
+</nav>
 {% if disputes %}
 {% for d in disputes %}
-<article class="dispute-card">
-  <h2>{{ d.learner }}: {{ d.title }}</h2>
-  <p>{{ d.label }} · {{ d.awarded }} / {{ d.available }} · codes {{ d.codes or '-' }} ·
+<article class="panel dispute-card">
+  <div class="kid-head">
+    <div class="who"><span class="avatar" aria-hidden="true">{{ d.learner[:1]|upper }}</span><h2>{{ d.learner }}: {{ d.title }}</h2></div>
+    <span class="pill{{ ' on' if d.status != 'open' else ' sun' }}">{{ 'Resolved' if d.status != 'open' else 'Open' }}</span>
+  </div>
+  <p class="meta">{{ d.label }} · {{ d.awarded }} / {{ d.available }} · codes {{ d.codes or '-' }} ·
     <a href="{{ url_for('main.question', drill_id=d.drill_id, seed=d.seed) }}">Open the same figures</a></p>
-  <blockquote>{{ d.comment }}</blockquote>
+  <blockquote class="quote">{{ d.comment }}</blockquote>
   {% if d.status == 'open' %}
   <form method="post" action="{{ url_for('teacher.resolve', dispute_id=d.id) }}" class="stack">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="note-{{ d.id }}">Note to learner (optional)</label>
     <textarea id="note-{{ d.id }}" name="note" rows="2" maxlength="1000"></textarea>
-    <button type="submit" class="btn">Mark resolved</button>
+    <button type="submit" class="btn primary">Mark resolved</button>
   </form>
   {% else %}<p class="meta">Resolved {{ d.resolved_at[:10] }}{% if d.teacher_note %}: {{ d.teacher_note }}{% endif %}</p>{% endif %}
 </article>
 {% endfor %}
-{% else %}<p class="muted">Nothing here.</p>{% endif %}
+{% else %}<p class="empty">{{ icon('inbox', 20) }} Nothing here.</p>{% endif %}
 {% endblock %}

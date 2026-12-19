@@ -1,13 +1,22 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import icon, hero_art, sec_title %}
 {% block title %}Edit template · Ledger drills{% endblock %}
 {% block content %}
 <p class="crumb"><a href="{{ url_for('mock.tpl_list') }}">Drill templates</a></p>
-<h1>{{ v.title or "New template" }}</h1>
-{% if saved %}<p class="score">Saved. Learners can now open it as a drill.</p>{% endif %}
+<section class="page-hero" aria-labelledby="editor-title">
+  <div class="hero-text">
+    <p class="eyebrow">Drill template</p>
+    <h1 id="editor-title">{{ v.title or "New template" }}</h1>
+    <p class="lead">Fill in the details, name the amounts that change, then write each transaction. The preview updates as you type.</p>
+  </div>
+  {{ hero_art('paper') }}
+</section>
+{% if saved %}<p class="flash score saved" role="status">Saved. Learners can now open it as a drill.</p>{% endif %}
 {% if errors %}<ul class="errors">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
 
-<form method="post" action="{{ url_for('mock.tpl_save') }}" id="tpl-form" class="answer" autocomplete="off">
+<form method="post" action="{{ url_for('mock.tpl_save') }}" id="tpl-form" class="answer editor-form" autocomplete="off">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ sec_title('Details', 'pencil') }}
   <div class="grid fields">
     <label class="field-row"><span>Short name (a-z, 0-9, hyphens)</span><input name="slug" value="{{ v.slug }}" required pattern="[a-z0-9][a-z0-9-]{1,38}[a-z0-9]"></label>
     <label class="field-row"><span>Title</span><input name="title" value="{{ v.title }}" required></label>
@@ -19,8 +28,8 @@
     <label class="field-row"><span>Worked-solution notes (optional)</span><textarea name="notes" rows="2">{{ v.notes }}</textarea></label>
   </div>
 
-  <h2>Amounts</h2>
-  <p class="meta">Name each changing amount, then write it in a transaction as {name}, for example R{a}.</p>
+  {{ sec_title('Amounts', 'star') }}
+  <p class="sec-lead">Name each changing amount, then write it in a transaction as {name}, for example R{a}.</p>
   <div class="grid">
     {% for j in range(ph_rows) %}
     <div class="grid-row">
@@ -32,7 +41,7 @@
     {% endfor %}
   </div>
 
-  <h2>Transactions</h2>
+  {{ sec_title('Transactions', 'list') }}
   <div class="grid journal">
     <div class="grid-head"><span>Transaction text</span><span>Debit</span><span>Credit</span><span>Amount is</span></div>
     {% for i in range(tx_rows) %}
@@ -50,11 +59,13 @@
     {% endfor %}
   </div>
 
-  <h2>Preview</h2>
-  <label>Sample seed <input name="preview_seed" value="{{ v.preview_seed or 1 }}" inputmode="numeric" size="6"></label>
-  <div id="preview" aria-live="polite">{% include "mock/_preview.html" %}</div>
+  {{ sec_title('Preview', 'eye') }}
+  <div class="panel">
+    <label>Sample seed <input name="preview_seed" value="{{ v.preview_seed or 1 }}" inputmode="numeric" size="6"></label>
+    <div id="preview" class="preview-box" aria-live="polite">{% include "mock/_preview.html" %}</div>
+  </div>
 
-  <div class="actions"><button type="submit" class="btn primary">Save template</button></div>
+  <div class="paper-submit"><button type="submit" class="btn primary">Save template</button></div>
 </form>
 <script>
 (function () {

@@ -1,23 +1,34 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import icon, hero_art, sec_title %}
 {% block title %}Drill templates · Ledger drills{% endblock %}
 {% block content %}
-<h1>Drill templates</h1>
-<p>Write your own General Journal drill: transactions with amounts that change every time, marked automatically.</p>
-<p><a class="btn primary" href="{{ url_for('mock.tpl_new') }}">New template</a></p>
+<section class="page-hero" aria-labelledby="tpl-title">
+  <div class="hero-text">
+    <p class="eyebrow">Teacher</p>
+    <h1 id="tpl-title">Drill templates</h1>
+    <p class="lead">Write your own General Journal drill: transactions with amounts that change every time, marked automatically.</p>
+    <div class="actions"><a class="btn sun" href="{{ url_for('mock.tpl_new') }}">{{ icon('plus', 18) }} New template</a></div>
+  </div>
+  {{ hero_art('paper') }}
+</section>
+
+{{ sec_title('Your templates', 'pencil') }}
 {% if items %}
-<table class="results">
-  <thead><tr><th>Title</th><th>Grade</th><th>Paper</th><th></th></tr></thead>
-  <tbody>
+<div class="card-grid">
   {% for t in items %}
-    <tr><td>{{ t.title }}</td><td>{{ t.grade }}</td><td>{{ t.paper }}</td>
-      <td><a class="btn" href="{{ url_for('mock.tpl_edit', slug=t.slug) }}">Edit</a>
-          <a class="btn" href="{{ url_for('main.question', drill_id=prefix ~ t.slug) }}">Try it</a>
-          <form class="inline" method="post" action="{{ url_for('mock.tpl_delete', slug=t.slug) }}"
-                onsubmit="return confirm('Delete this template? This cannot be undone.');">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn">Delete</button></form></td></tr>
+  <article class="panel class-card">
+    <h3>{{ t.title }}</h3>
+    <p class="meta">Grade {{ t.grade }} · Paper {{ t.paper }}</p>
+    <div class="actions">
+      <a class="btn primary" href="{{ url_for('mock.tpl_edit', slug=t.slug) }}">Edit</a>
+      <a class="btn" href="{{ url_for('main.question', drill_id=prefix ~ t.slug) }}">Try it</a>
+      <form class="inline" method="post" action="{{ url_for('mock.tpl_delete', slug=t.slug) }}"
+            onsubmit="return confirm('Delete this template? This cannot be undone.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn quiet">Delete</button></form>
+    </div>
+  </article>
   {% endfor %}
-  </tbody>
-</table>
-{% else %}<p>No templates yet.</p>{% endif %}
+</div>
+{% else %}<p class="empty">{{ icon('pencil', 20) }} No templates yet.</p>{% endif %}
 {% endblock %}
