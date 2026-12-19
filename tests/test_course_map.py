@@ -129,3 +129,16 @@ def test_topic_anchors_are_unique_when_a_topic_spans_two_terms():
     anchors = [tp["anchor"] for c in course_map({}) for t in c["terms"] for tp in t["topics"]]
     assert len(anchors) == len(set(anchors))
     assert len({d.topic for d in DRILLS.values() if d.grade == 11 and d.topic == "Partnerships"}) == 1
+
+
+def test_topics_with_the_same_slug_get_distinct_anchors(monkeypatch):
+    from app import routes
+
+    class Plus(FakeDrill):
+        id, grade, topic = "slug_a", 10, "A+B"
+
+    class Space(FakeDrill):
+        id, grade, topic = "slug_b", 10, "A B"
+    monkeypatch.setattr(routes, "DRILLS", {d.id: d for d in (Plus(), Space())})
+    anchors = [tp["anchor"] for c in routes.course_map({}) for t in c["terms"] for tp in t["topics"]]
+    assert sorted(anchors) == ["g10-t0-a-b", "g10-t0-a-b-2"]

@@ -57,6 +57,15 @@ def _anchor(grade: int, term, topic: str) -> str:
     return f"g{grade}-t{term or 0}-{slug}"
 
 
+def _unique(anchor: str, used: set[str]) -> str:
+    """Topics such as "A+B" and "A B" share a slug; number the later ones so every id stays unique."""
+    candidate, n = anchor, 2
+    while candidate in used:
+        candidate, n = f"{anchor}-{n}", n + 1
+    used.add(candidate)
+    return candidate
+
+
 def course_map(levels: dict[str, dict]) -> list[dict]:
     """Every grade's drills, grouped by CAPS term and then topic, with mastery levels.
 
@@ -71,10 +80,11 @@ def course_map(levels: dict[str, dict]) -> list[dict]:
             topics.setdefault(d.topic, []).append(
                 {"drill": d, "mastery": levels.get(d.id, game.MASTERY_INFO["not_started"])})
         term_list = []
+        used: set[str] = set()
         for term in sorted(terms, key=lambda t: (t is None, t or 0)):
             topic_list = [
                 {"topic": topic, "rows": rows, "mastery": game.mastery_of([r["drill"].id for r in rows], levels),
-                 "anchor": _anchor(grade, term, topic)}
+                 "anchor": _unique(_anchor(grade, term, topic), used)}
                 for topic, rows in terms[term].items()
             ]
             term_list.append({"term": term, "topics": topic_list})
