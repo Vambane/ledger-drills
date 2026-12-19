@@ -11,18 +11,26 @@ def money(value) -> Decimal:
     return Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
+# Units a learner may type after a number; longest first. ':1' is a ratio such as '2,5 : 1'.
+_UNITS = ("UNITS", "TIMES", "UNIT", "TIME", "DAYS", "DAY", ":1", "%")
+
+
 def parse_money(text: str | None) -> Decimal | None:
     """Parse learner input such as 'R 12 500,50', '12,500.50', '(300)' or '33,33%'.
 
     Returns None for blank or unreadable input. Brackets mean negative.
     A single comma followed by one or two digits is read as a decimal comma (1,5 is 1.5).
-    A percent sign at the end is allowed, so '33,33%' reads as 33.33, the same as '33,33'.
+    A unit at the end is allowed, as learners often type it with the number:
+    '33,33%', '2,5 : 1', '4,2 times', '45 days' and '9 750 units' read as plain numbers.
     """
     if text is None:
         return None
-    s = str(text).strip().upper().replace("R", "").replace(" ", "").replace("\u00a0", "")
-    if s.endswith("%"):
-        s = s[:-1]
+    s = str(text).strip().upper().replace(" ", "").replace("\u00a0", "")
+    for unit in _UNITS:
+        if s.endswith(unit) and len(s) > len(unit):
+            s = s[: -len(unit)]
+            break
+    s = s.replace("R", "")
     if not s:
         return None
     negative = s.startswith("(") and s.endswith(")")

@@ -99,6 +99,20 @@ def test_a_percentage_typed_with_its_sign_is_marked_right(client):
     assert CORRECT in marked.codes
 
 
+@pytest.mark.parametrize("drill_id", FIELD_IDS)
+def test_every_answer_typed_as_the_app_shows_it_is_marked_right(drill_id):
+    """A learner who types the answer with its unit (R, %, : 1, times, days) gets the mark."""
+    drill = DRILLS[drill_id]
+    q = drill.generate(13)
+    model = {it.key: it.expected for it in drill.mark(q, {}).items}
+    answers = {k: model[k] for k, _ in q.fields if k in model}
+    if not answers:
+        pytest.skip("this drill marks its fields under other keys")
+    for it in drill.mark(q, answers).items:
+        if it.key in answers:
+            assert set(it.codes) & {CORRECT, OWN_FIGURE}, (drill_id, it.key, answers[it.key], it.codes)
+
+
 def test_check_rejects_bad_input(client):
     drill_id = JOURNAL_IDS[0]
     assert client.post(f"/drill/{drill_id}/check?seed=1", data={"step": "99", "part": "debit"}).status_code == 400
