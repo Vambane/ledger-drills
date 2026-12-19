@@ -163,6 +163,6 @@ def test_new_drills_render_and_mark_in_the_app(client, drill_id):
 
 
 def test_course_page_lists_every_term_with_new_drills(client):
-    html = client.get("/").get_data(as_text=True)
+    html = client.get("/learn").get_data(as_text=True)
     for drill_id in NEW:
         assert DRILLS[drill_id].title in html

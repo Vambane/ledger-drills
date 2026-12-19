@@ -13,7 +13,7 @@
      data-check-url="{{ url_for('main.check', drill_id=q.drill_id, seed=q.seed) }}"
      data-kind="{{ q.form }}">
   <nav class="crumb" aria-label="Where you are">
-    <a href="{{ url_for('main.index') }}#grade-{{ q.grade }}">Grade {{ q.grade }}</a>
+    <a href="{{ url_for('main.learn') }}#grade-{{ q.grade }}">Grade {{ q.grade }}</a>
     {% if caps.get(q.drill_id) %}<span aria-hidden="true">/</span><span>CAPS Term {{ caps[q.drill_id].term }}</span>{% endif %}
     <span aria-hidden="true">/</span><span>Paper {{ q.paper }} · {{ q.topic }}</span>
   </nav>

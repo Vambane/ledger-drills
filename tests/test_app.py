@@ -72,7 +72,7 @@ def test_healthz(client):
 
 
 def test_index_lists_drills_by_grade(client):
-    r = client.get("/")
+    r = client.get("/learn")
     html = r.get_data(as_text=True)
     assert r.status_code == 200
     for text in ("Grade 10", "Grade 11", "Grade 12", "Fake journal drill", "Fake fields drill", "Paper 2", "Fake ratios"):

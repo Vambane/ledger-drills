@@ -15,7 +15,7 @@
       <svg class="brand-mark" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="5" width="28" height="25" rx="7" fill="#3d4fe0"/><rect x="3" y="5" width="28" height="7" rx="3.5" fill="#2b37a8"/><path d="M17 14v13M8 18h18" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="8" r="5" fill="#ffc53d"/></svg>
       Ledger drills</a>
     <nav aria-label="Main">
-      <a href="{{ url_for('main.index') }}"{% if request.endpoint == 'main.index' %} aria-current="page"{% endif %}>Learn</a>
+      <a href="{{ url_for('main.learn') }}"{% if request.endpoint == 'main.learn' or (request.endpoint == 'main.index' and current_user) %} aria-current="page"{% endif %}>Learn</a>
       <a href="{{ url_for('mock.choose') }}"{% if request.endpoint and request.endpoint.startswith('mock.') %} aria-current="page"{% endif %}>Mock papers</a>
       {% include "platform/_nav.html" %}
     </nav>
