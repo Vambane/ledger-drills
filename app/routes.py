@@ -1,6 +1,7 @@
 """Routes: drill index, question page and marked results."""
 from __future__ import annotations
 
+import re
 import secrets
 
 from flask import Blueprint, abort, g, redirect, render_template, request, url_for
@@ -50,6 +51,12 @@ def _learner_attempts() -> list:
     return user_attempts(user["id"])
 
 
+def _anchor(grade: int, term, topic: str) -> str:
+    """A unique id for one topic in one term: a topic such as Partnerships can span two terms."""
+    slug = re.sub(r"[^a-z0-9]+", "-", topic.lower()).strip("-")
+    return f"g{grade}-t{term or 0}-{slug}"
+
+
 def course_map(levels: dict[str, dict]) -> list[dict]:
     """Every grade's drills, grouped by CAPS term and then topic, with mastery levels.
 
@@ -67,7 +74,7 @@ def course_map(levels: dict[str, dict]) -> list[dict]:
         for term in sorted(terms, key=lambda t: (t is None, t or 0)):
             topic_list = [
                 {"topic": topic, "rows": rows, "mastery": game.mastery_of([r["drill"].id for r in rows], levels),
-                 "anchor": f"g{grade}-{topic}".lower().replace(" ", "-")}
+                 "anchor": _anchor(grade, term, topic)}
                 for topic, rows in terms[term].items()
             ]
             term_list.append({"term": term, "topics": topic_list})
