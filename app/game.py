@@ -198,16 +198,114 @@ def compute(attempts, now: date | None = None) -> GameState:
     return state
 
 
+# Mastery of a drill, worked out from saved attempts only (like everything here, it never
+# changes a mark). key, label, filled steps out of MASTERY_STEPS.
+MASTERY_STEPS = 4
+MASTERY_LEVELS = (
+    ("not_started", "Not started", 0),
+    ("getting_there", "Getting there", 2),
+    ("solid", "Solid", 3),
+    ("mastered", "Mastered", 4),
+)
+MASTERY_INFO = {k: {"key": k, "label": label, "steps": steps} for k, label, steps in MASTERY_LEVELS}
+SOLID_AT = 0.7          # best score from which a drill counts as Solid
+MASTERED_FULL = 2       # full-mark attempts needed for Mastered
+
+
+def _level_from_steps(mean: float) -> dict:
+    if mean >= 3.5:
+        return MASTERY_INFO["mastered"]
+    if mean >= 2.5:
+        return MASTERY_INFO["solid"]
+    if mean > 0:
+        return MASTERY_INFO["getting_there"]
+    return MASTERY_INFO["not_started"]
+
+
+def drill_mastery(attempts) -> dict[str, dict]:
+    """Each tried drill's mastery level: Getting there, then Solid from a best of 70%,
+    then Mastered after full marks twice. Drills not in the result are Not started."""
+    best: dict[str, float] = {}
+    full: dict[str, int] = {}
+    for a in attempts:
+        available = a["available"] or 0
+        percent = a["awarded"] / available if available else 0.0
+        best[a["drill_id"]] = max(best.get(a["drill_id"], 0.0), percent)
+        if available and percent >= 1:
+            full[a["drill_id"]] = full.get(a["drill_id"], 0) + 1
+    levels = {}
+    for drill_id, b in best.items():
+        if b >= 1 and full.get(drill_id, 0) >= MASTERED_FULL:
+            key = "mastered"
+        elif b >= SOLID_AT:
+            key = "solid"
+        else:
+            key = "getting_there"
+        levels[drill_id] = MASTERY_INFO[key]
+    return levels
+
+
+def mastery_of(ids, levels: dict[str, dict]) -> dict:
+    """One level for a group of drills (a topic or a term): the average of its drills' steps."""
+    ids = list(ids)
+    if not ids:
+        return MASTERY_INFO["not_started"]
+    steps = [levels.get(i, MASTERY_INFO["not_started"])["steps"] for i in ids]
+    return _level_from_steps(sum(steps) / len(steps))
+
+
+def _course_order(d) -> tuple:
+    term = CAPS[d.id].term if d.id in CAPS else 9
+    return (d.grade, term, d.paper, d.topic, d.title)
+
+
+def todays_set(attempts, size: int = 3) -> list[dict]:
+    """A short daily plan: fix a weak spot, keep going on a drill that is nearly there,
+    then try something new in the learner's current grade. Read-only, like the rest."""
+    levels = drill_mastery(attempts)
+    best: dict[str, float] = {}
+    last_seen: dict[str, int] = {}
+    for n, a in enumerate(attempts):
+        if a["drill_id"] not in DRILLS:
+            continue
+        available = a["available"] or 0
+        best[a["drill_id"]] = max(best.get(a["drill_id"], 0.0), a["awarded"] / available if available else 0.0)
+        last_seen[a["drill_id"]] = n
+    grade = DRILLS[max(last_seen, key=last_seen.get)].grade if last_seen else min(d.grade for d in DRILLS.values())
+    picks: list[dict] = []
+
+    def add(drill_id: str, kind: str, label: str, reason: str) -> None:
+        if len(picks) < size and all(p["drill"].id != drill_id for p in picks):
+            picks.append({"drill": DRILLS[drill_id], "kind": kind, "label": label, "reason": reason,
+                          "mastery": levels.get(drill_id, MASTERY_INFO["not_started"])})
+
+    weak = sorted((i for i in best if levels[i]["key"] == "getting_there"), key=lambda i: (best[i], -last_seen[i]))
+    if weak:
+        add(weak[0], "weak", "Fix a weak spot", f"Your best so far is {round(100 * best[weak[0]])}%. One more go.")
+    near = sorted((i for i in best if levels[i]["key"] == "solid"), key=lambda i: -last_seen[i])
+    if near:
+        add(near[0], "keep", "Keep going", "Full marks twice and this one is Mastered.")
+    fresh = sorted((d for d in DRILLS.values() if d.id not in best), key=_course_order)
+    fresh = [d for d in fresh if d.grade == grade] + [d for d in fresh if d.grade != grade]
+    for d in fresh:
+        add(d.id, "new", "Something new", f"First look at {d.topic}.")
+    for i in weak[1:] + near[1:]:
+        add(i, "review", "Practise again", f"Your best so far is {round(100 * best[i])}%.")
+    return picks
+
+
 def topic_progress(attempts) -> list[dict]:
     """Per grade, each topic's drills tried out of the total and the best average score."""
     best: dict[str, float] = {}
     for a in attempts:
         if a["available"]:
             best[a["drill_id"]] = max(best.get(a["drill_id"], 0.0), a["awarded"] / a["available"])
+    levels = drill_mastery(attempts)
     grades: dict[int, list] = {}
     for (grade, topic), ids in sorted(_groups(lambda d: (d.grade, d.topic)).items()):
         done = [best[i] for i in ids if i in best]
         grades.setdefault(grade, []).append({
+            "mastery": mastery_of(ids, levels),
             "topic": topic,
             "total": len(ids),
             "tried": len(done),
