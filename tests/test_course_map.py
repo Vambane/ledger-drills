@@ -110,8 +110,8 @@ def test_stylesheet_fonts_and_script_are_served_locally(app):
     html = c.get("/").get_data(as_text=True)
     assert "fonts.googleapis.com" not in html and "/static/app.js" in html
     css = c.get("/static/style.css").get_data(as_text=True)
-    assert 'url("fonts/source-sans-3-latin.woff2")' in css
-    assert c.get("/static/fonts/source-sans-3-latin.woff2").status_code == 200
+    assert 'url("fonts/nunito-latin.woff2")' in css
+    assert c.get("/static/fonts/nunito-latin.woff2").status_code == 200
     assert c.get("/static/app.js").status_code == 200
 
 

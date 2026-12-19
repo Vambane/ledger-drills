@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#12343b">
+  <meta name="theme-color" content="#fffbf4">
   <title>{% block title %}Ledger drills{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
@@ -12,10 +12,10 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="{{ url_for('main.index') }}">
-      <svg class="brand-mark" width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect x="3" y="3" width="20" height="20" rx="3"/><path d="M13 3v20M3 9h20M3 15h20"/></svg>
+      <svg class="brand-mark" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="5" width="28" height="25" rx="7" fill="#3d4fe0"/><rect x="3" y="5" width="28" height="7" rx="3.5" fill="#2b37a8"/><path d="M17 14v13M8 18h18" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="8" r="5" fill="#ffc53d"/></svg>
       Ledger drills</a>
     <nav aria-label="Main">
-      <a href="{{ url_for('main.index') }}"{% if request.endpoint == 'main.index' %} aria-current="page"{% endif %}>Courses</a>
+      <a href="{{ url_for('main.index') }}"{% if request.endpoint == 'main.index' %} aria-current="page"{% endif %}>Learn</a>
       <a href="{{ url_for('mock.choose') }}"{% if request.endpoint and request.endpoint.startswith('mock.') %} aria-current="page"{% endif %}>Mock papers</a>
       {% include "platform/_nav.html" %}
     </nav>
@@ -28,7 +28,7 @@
     <p>Free to use. Drills follow the CAPS Accounting curriculum and the Grade 12 study guide
     <em>Mind the Gap: Accounting</em> (Department of Basic Education, 2014,
     <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a>).
-    Figures are generated; no exam questions are copied. Text is set in Source Sans 3 (SIL Open Font License).</p>
+    Figures are generated; no exam questions are copied. Text is set in Nunito (SIL Open Font License).</p>
   </footer>
 </body>
 </html>

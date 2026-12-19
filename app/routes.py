@@ -4,12 +4,12 @@ from __future__ import annotations
 import re
 import secrets
 
-from flask import Blueprint, abort, g, redirect, render_template, request, url_for
+from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, url_for
 
-from ledgerdrills.accounts import CHART
+from ledgerdrills.accounts import CHART, Kind
 from ledgerdrills.curriculum import CAPS
 from ledgerdrills.drills import DRILLS
-from ledgerdrills.marking import CORRECT, MESSAGES, OWN_FIGURE
+from ledgerdrills.marking import CORRECT, MESSAGES, OWN_FIGURE, TRANSPOSITION
 
 from . import game
 from .learner import game_state, record_attempt, user_attempts
@@ -41,6 +41,25 @@ def _seed_arg() -> int | None:
 
 def _account_options(question) -> list[tuple[str, str]]:
     return [(a, CHART[a].name if a in CHART else a) for a in question.accounts]
+
+
+# Up to this many accounts show as big tap-to-pick cards; a longer list stays a drop-down.
+CARD_LIMIT = 18
+
+KIND_LABEL = {Kind.ASSET: "Asset", Kind.LIABILITY: "Liability", Kind.EQUITY: "Owner's equity",
+              Kind.INCOME: "Income", Kind.EXPENSE: "Expense"}
+
+
+def _account_cards(question) -> list[dict]:
+    """The account choices as cards: id, name and a short kind label ("Asset", "Expense"...)."""
+    cards = []
+    for a in question.accounts:
+        acc = CHART.get(a)
+        kind = ""
+        if acc is not None:
+            kind = "Negative asset" if _is_contra_asset(acc) else KIND_LABEL.get(acc.kind, "")
+        cards.append({"id": a, "name": acc.name if acc else a, "kind": kind})
+    return cards
 
 
 def _learner_attempts() -> list:
@@ -123,6 +142,7 @@ def question(drill_id: str):
     levels = game.drill_mastery(_learner_attempts())
     return render_template(
         "question.html", q=q, accounts=_account_options(q), form=request.form,
+        account_cards=_account_cards(q), use_cards=len(q.accounts) <= CARD_LIMIT,
         skill=levels.get(drill_id, game.MASTERY_INFO["not_started"]) if g.get("user") else None,
     )
 
@@ -158,3 +178,122 @@ def mark(drill_id: str):
         cheer=game.encouragement(result.awarded, result.available),
         skill=game.drill_mastery(_learner_attempts()).get(drill_id) if reward else None,
     )
+
+
+# ---------------------------------------------------------------------------------------
+# Instant checks: one step of a drill at a time, without saving anything.
+#
+# The drill page asks here after each answer (debit account, credit account, amount, or one
+# field) so the learner gets feedback straight away. Nothing is recorded: the score that
+# counts still comes from marking the whole form at the end, with the learner's answers
+# as they stand. The page keeps a wrong answer as given, so a check cannot be used to
+# fish for full marks.
+# ---------------------------------------------------------------------------------------
+
+_ARTICLE = {Kind.ASSET: "an asset", Kind.LIABILITY: "a liability", Kind.EQUITY: "part of owner's equity",
+            Kind.INCOME: "income", Kind.EXPENSE: "an expense"}
+_AMOUNT_RE = re.compile(r"(R-?[\d\s\u00a0]+(?:,\d{2})?)\s*$")
+
+
+def _is_contra_asset(acc) -> bool:
+    return acc.kind == Kind.ASSET and acc.name.lower().startswith("accumulated depreciation")
+
+
+def _side_reason(account_id: str, side: str) -> str:
+    """Why an account goes on this side, in one plain sentence (side: 'debit' or 'credit')."""
+    acc = CHART.get(account_id)
+    if acc is None:
+        return ""
+    if _is_contra_asset(acc):
+        grows = "credit"
+        what = "a negative asset account"
+    elif acc.debit_normal and acc.kind in (Kind.EQUITY, Kind.INCOME):
+        grows = "debit"
+        what = "a negative " + ("owner's equity" if acc.kind == Kind.EQUITY else "income") + " account"
+    else:
+        grows = acc.normal_side
+        what = _ARTICLE.get(acc.kind, "an account")
+    change = "increases" if side == grows else "decreases"
+    return f"{acc.name} is {what}. It {change} on the {side} side."
+
+
+def _journal_row(drill, q, i: int, debit: str = "", credit: str = "", amount: str = ""):
+    """Mark one transaction row on its own and return its ItemResult."""
+    form = {f"debit_{i}": debit, f"credit_{i}": credit, f"amount_{i}": amount}
+    return drill.mark(q, form).items[i]
+
+
+def _model_account(drill, q, i: int, side: str) -> str | None:
+    """The correct account id for one side of transaction i, found by marking each option."""
+    for a in q.accounts:
+        if _journal_row(drill, q, i, **{side: a}).awarded >= 1:
+            return a
+    return None
+
+
+def _check_journal(drill, q, form) -> dict:
+    try:
+        i = int(form.get("step", ""))
+    except ValueError:
+        abort(400)
+    part = form.get("part", "")
+    if not 0 <= i < len(q.transactions) or part not in {"debit", "credit", "amount"}:
+        abort(400)
+    value = str(form.get("value") or "").strip()
+
+    if part == "amount":
+        item = _journal_row(drill, q, i, amount=value)
+        found = _AMOUNT_RE.search(item.expected)
+        expected = found.group(1).strip() if found else ""
+        ok = item.awarded >= 1
+        if ok:
+            why = f"Debits equal credits: {expected} goes on each side."
+        elif TRANSPOSITION in item.codes:
+            why = f"{MESSAGES[TRANSPOSITION]} The amount is {expected}."
+        else:
+            why = f"Look at the transaction again. The amount is {expected}."
+        return {"ok": ok, "expected": expected, "why": why}
+
+    model = _model_account(drill, q, i, part)
+    other = _model_account(drill, q, i, "credit" if part == "debit" else "debit")
+    ok = model is not None and value == model
+    expected = CHART[model].name if model in CHART else (model or "")
+    reason = _side_reason(model, part) if model else ""
+    if ok:
+        why = reason
+    elif value and value == other:
+        why = f"That account is {'credited' if part == 'debit' else 'debited'} here. {reason}"
+    else:
+        why = f"The account {part}ed is {expected}. {reason}"
+    return {"ok": ok, "expected": expected, "why": why.strip()}
+
+
+def _check_field(drill, q, form) -> dict:
+    key = form.get("field", "")
+    if key not in {k for k, _ in q.fields}:
+        abort(400)
+    answers = {k: form.get(k, "") for k, _ in q.fields}
+    item = next((it for it in drill.mark(q, answers).items if it.key == key), None)
+    if item is None:
+        return {"ok": None, "expected": "", "why": ""}
+    ok = bool(set(item.codes) & {CORRECT, OWN_FIGURE})
+    if OWN_FIGURE in item.codes:
+        why = MESSAGES[OWN_FIGURE]
+    elif ok:
+        why = ""
+    else:
+        extra = " ".join(MESSAGES[c] for c in item.codes if c in (TRANSPOSITION,))
+        why = f"{extra} The answer is {item.expected}.".strip()
+    return {"ok": ok, "expected": item.expected, "why": why}
+
+
+@bp.post("/drill/<drill_id>/check")
+def check(drill_id: str):
+    drill = _get_drill(drill_id)
+    seed = _seed_arg()
+    if seed is None:
+        abort(404)
+    q = drill.generate(seed)
+    form = request.form
+    result = _check_journal(drill, q, form) if q.form == "journal" else _check_field(drill, q, form)
+    return jsonify(result)

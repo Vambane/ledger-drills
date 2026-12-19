@@ -1,113 +1,130 @@
 {% extends "base.html" %}
 {% from "_ui/macros.html" import mastery_bar %}
 {% block title %}{{ q.title }} · Ledger drills{% endblock %}
+{#-
+  Learn by solving: one question per screen.
+  A journal drill asks, for each transaction, which account is debited, which is credited
+  and the amount. A fields drill asks one field at a time. With JavaScript on, app.js shows
+  one part at a time with a Check button and instant feedback from /drill/<id>/check.
+  Without JavaScript every part shows on one page and the form is marked as before.
+-#}
 {% block content %}
-<nav class="crumb" aria-label="Where you are">
-  <a href="{{ url_for('main.index') }}#grade-{{ q.grade }}">Grade {{ q.grade }}</a>
-  {% if caps.get(q.drill_id) %}<span aria-hidden="true">/</span><span>CAPS Term {{ caps[q.drill_id].term }}</span>{% endif %}
-  <span aria-hidden="true">/</span><span>Paper {{ q.paper }} · {{ q.topic }}</span>
-</nav>
-<h1>{{ q.title }}</h1>
-
-{% set stepped = q.form == "journal" and q.transactions|length > 1 %}
-<div class="drill-layout"{% if stepped %} data-stepper{% endif %}>
-  <aside class="drill-side">
-    {% if stepped %}
-    <section class="card step-nav" aria-label="Transactions">
-      <p class="eyebrow">{{ q.transactions|length }} transactions</p>
-      <ol>
-        {% for text in q.transactions %}
-        <li><button type="button" class="step-link" data-step-to="{{ loop.index0 }}"><span class="step-num">{{ loop.index }}</span><span>Transaction {{ loop.index }}</span></button></li>
-        {% endfor %}
-      </ol>
-      <p class="meta" data-step-count>Answer each one, then mark them together.</p>
-    </section>
-    {% endif %}
-    {% if skill %}
-    <section class="card">
-      <h2 class="card-title">Your {{ q.topic }} skill</h2>
-      {{ mastery_bar(skill) }}
-    </section>
-    {% endif %}
-    {% if q.form == "journal" %}
-    <section class="card tip">
-      <h2 class="card-title">Remember</h2>
-      <p>Assets, expenses and drawings increase on the debit side. Income, capital and liabilities increase on the credit side.</p>
-    </section>
-    {% endif %}
-  </aside>
-
-  <div class="drill-main">
-    {% if q.facts or q.instructions %}
-    <section class="card brief">
-      {% if q.facts %}
-      <table class="facts">
-        <tbody>
-        {% for label, value in q.facts %}
-          <tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>
-        {% endfor %}
-        </tbody>
-      </table>
-      {% endif %}
-      <div class="instructions">{{ q.instructions }}</div>
-    </section>
-    {% endif %}
-
-    <form method="post" action="{{ url_for('main.mark', drill_id=q.drill_id, seed=q.seed) }}" class="answer" autocomplete="off">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      {% if q.form == "journal" %}
-      <div class="steps">
-        {% for text in q.transactions %}{% set i = loop.index0 %}
-        <fieldset class="card step" data-step>
-          <legend class="sr-only">Transaction {{ loop.index }}</legend>
-          <p class="step-count">Transaction {{ loop.index }} of {{ loop.length }}</p>
-          <p class="step-text">{{ text }}</p>
-          <div class="step-fields">
-            <label><span>Account debited</span>
-              <select name="debit_{{ i }}" aria-label="Debit account for transaction {{ loop.index }}">
-                <option value=""></option>
-                {% for aid, name in accounts %}<option value="{{ aid }}">{{ name }}</option>{% endfor %}
-              </select>
-            </label>
-            <label><span>Account credited</span>
-              <select name="credit_{{ i }}" aria-label="Credit account for transaction {{ loop.index }}">
-                <option value=""></option>
-                {% for aid, name in accounts %}<option value="{{ aid }}">{{ name }}</option>{% endfor %}
-              </select>
-            </label>
-            <label><span>Amount</span>
-              <input type="text" name="amount_{{ i }}" inputmode="decimal" placeholder="R" aria-label="Amount for transaction {{ loop.index }}">
-            </label>
-          </div>
-          {% if stepped %}
-          <div class="step-buttons" hidden data-step-buttons>
-            {% if not loop.first %}<button type="button" class="btn" data-step-prev>Back</button>{% endif %}
-            {% if not loop.last %}<button type="button" class="btn primary" data-step-next>Next transaction</button>{% endif %}
-          </div>
-          {% endif %}
-        </fieldset>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="card grid fields">
-        {% for key, label in q.fields %}
-        <label class="field-row">
-          <span>{{ label }}</span>
-          {% if key in q.choices %}
-          <select name="{{ key }}"><option value="">Choose</option>{% for opt in q.choices[key] %}<option>{{ opt }}</option>{% endfor %}</select>
-          {% else %}
-          <input type="text" name="{{ key }}" inputmode="decimal" placeholder="R">
-          {% endif %}
-        </label>
-        {% endfor %}
-      </div>
-      {% endif %}
-      <div class="actions">
-        <button type="submit" class="btn primary">Mark my answer</button>
-        <a class="btn" href="{{ url_for('main.question', drill_id=q.drill_id) }}">New figures</a>
-        {% if stepped %}<button type="button" class="btn quiet" data-step-all hidden>Show all transactions</button>{% endif %}
-      </div>
-    </form>
+<div class="solve" data-solve
+     data-check-url="{{ url_for('main.check', drill_id=q.drill_id, seed=q.seed) }}"
+     data-kind="{{ q.form }}">
+  <nav class="crumb" aria-label="Where you are">
+    <a href="{{ url_for('main.index') }}#grade-{{ q.grade }}">Grade {{ q.grade }}</a>
+    {% if caps.get(q.drill_id) %}<span aria-hidden="true">/</span><span>CAPS Term {{ caps[q.drill_id].term }}</span>{% endif %}
+    <span aria-hidden="true">/</span><span>Paper {{ q.paper }} · {{ q.topic }}</span>
+  </nav>
+  <div class="solve-progress" data-progress hidden>
+    <div class="solve-bar" role="progressbar" aria-label="Your progress through this drill" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-progress-fill></span></div>
+    <span class="solve-count" data-progress-count></span>
   </div>
+  <h1 class="solve-title">{{ q.title }}</h1>
+  {% if skill %}<p class="solve-skill">Your skill: {{ mastery_bar(skill) }}</p>{% endif %}
+
+  {% if q.facts or q.instructions %}
+  <details class="card brief" open data-brief>
+    <summary>The facts</summary>
+    {% if q.facts %}
+    <table class="facts">
+      <tbody>
+      {% for label, value in q.facts %}
+        <tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    <div class="instructions">{{ q.instructions }}</div>
+  </details>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('main.mark', drill_id=q.drill_id, seed=q.seed) }}" class="answer" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if q.form == "journal" %}
+    {% for text in q.transactions %}{% set i = loop.index0 %}
+    <fieldset class="step solve-step" data-step data-index="{{ i }}">
+      <legend class="sr-only">Transaction {{ loop.index }}</legend>
+      <p class="step-count">Transaction {{ loop.index }} of {{ loop.length }}</p>
+      <p class="step-text">{{ text }}</p>
+      <div class="t-pair" aria-hidden="true">
+        <div class="t-acc"><p class="t-name" data-t-name="debit">Debit: ?</p><div class="t-body"><span data-t-amount="debit"></span><span></span></div></div>
+        <div class="t-acc"><p class="t-name" data-t-name="credit">Credit: ?</p><div class="t-body"><span></span><span data-t-amount="credit"></span></div></div>
+      </div>
+
+      {% for side in ("debit", "credit") %}
+      <div class="part" data-part="{{ side }}">
+        <h2 class="part-q" id="q-{{ side }}-{{ i }}">Which account is {{ side }}ed?</h2>
+        {% if use_cards %}
+        <div class="choice-grid" role="radiogroup" aria-labelledby="q-{{ side }}-{{ i }}">
+          {% for c in account_cards %}
+          <label class="choice"><input type="radio" name="{{ side }}_{{ i }}" value="{{ c.id }}"><span class="choice-name">{{ c.name }}</span>{% if c.kind %}<span class="choice-kind">{{ c.kind }}</span>{% endif %}</label>
+          {% endfor %}
+        </div>
+        {% else %}
+        <select name="{{ side }}_{{ i }}" aria-labelledby="q-{{ side }}-{{ i }}" class="big-select">
+          <option value="">Choose an account</option>
+          {% for aid, name in accounts %}<option value="{{ aid }}">{{ name }}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <div class="feedback-box" data-feedback hidden></div>
+      </div>
+      {% endfor %}
+
+      <div class="part" data-part="amount">
+        <h2 class="part-q"><label for="amount-{{ i }}">What amount goes on each side?</label></h2>
+        <div class="amount-box"><span aria-hidden="true">R</span>
+          <input type="text" id="amount-{{ i }}" name="amount_{{ i }}" inputmode="decimal" placeholder="0" aria-label="Amount for transaction {{ loop.index }}">
+        </div>
+        <div class="feedback-box" data-feedback hidden></div>
+      </div>
+    </fieldset>
+    {% endfor %}
+
+    {% else %}
+    {% for key, label in q.fields %}
+    <fieldset class="step solve-step" data-step data-field="{{ key }}">
+      <legend class="sr-only">Question {{ loop.index }}</legend>
+      <p class="step-count">Question {{ loop.index }} of {{ loop.length }}</p>
+      <div class="part" data-part="field">
+        {% if key in q.choices %}
+        <h2 class="part-q" id="q-{{ key }}">{{ label }}</h2>
+        <div class="choice-grid one-col" role="radiogroup" aria-labelledby="q-{{ key }}">
+          {% for opt in q.choices[key] %}
+          <label class="choice"><input type="radio" name="{{ key }}" value="{{ opt }}"><span class="choice-name">{{ opt }}</span></label>
+          {% endfor %}
+        </div>
+        {% else %}
+        <h2 class="part-q"><label for="f-{{ key }}">{{ label }}</label></h2>
+        <div class="amount-box"><input type="text" id="f-{{ key }}" name="{{ key }}" inputmode="decimal" placeholder="Your answer"></div>
+        {% endif %}
+        <div class="feedback-box" data-feedback hidden></div>
+      </div>
+    </fieldset>
+    {% endfor %}
+    {% endif %}
+
+    <div class="done-panel" data-done hidden tabindex="-1">
+      <svg class="done-art" width="120" height="104" viewBox="0 0 150 130" aria-hidden="true"><circle cx="75" cy="68" r="52" fill="#1e9e5a"/><path d="M50 70l17 17 34-36" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="28" r="9" fill="#ffc53d"/><rect x="118" y="14" width="16" height="16" rx="4" fill="#3d4fe0" transform="rotate(20 126 22)"/><path d="M128 108l8 8-8 8-8-8z" fill="#e8603c"/></svg>
+      <h2>All answered</h2>
+      <p class="muted" data-done-text>Mark your answers to see your score.</p>
+    </div>
+
+    <div class="solve-bottom" data-bottom>
+      <button type="button" class="btn primary big" data-check hidden disabled>Check</button>
+      <div class="actions" data-final>
+        <button type="submit" class="btn primary big">Mark my answer</button>
+        <a class="btn" href="{{ url_for('main.question', drill_id=q.drill_id) }}">New figures</a>
+      </div>
+    </div>
+
+    <section class="sheet" data-sheet hidden aria-live="polite">
+      <div class="sheet-head"><span class="sheet-badge" aria-hidden="true"></span><h2 data-sheet-title>Checked</h2></div>
+      <p data-sheet-text></p>
+      <button type="button" class="btn big" data-continue>Continue</button>
+    </section>
+  </form>
+  <p class="solve-escape"><button type="button" class="btn quiet" data-show-all hidden>Show every question on one page</button></p>
 </div>
 {% endblock %}

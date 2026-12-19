@@ -88,7 +88,14 @@ Parents are gamified too, to reward steady, kind support. Coach points never cha
 
 ## Look and feel
 
-The "Course map" look is calm and clean: a dark teal top bar, a sidebar that lists each grade's topics by CAPS term, and mastery bars for every skill. Journal drills show one transaction at a time with Back and Next, and the results page walks through each mark the same way (`app/static/app.js`). Without JavaScript every step simply shows on one page, and marking is unchanged either way. Everything works offline: the stylesheet is plain CSS, the icons are inline SVG, and the Source Sans 3 font is bundled in `app/static/fonts` under the SIL Open Font License (`OFL.txt`).
+The "Learn by solving" look is warm and friendly: a warm white page, rounded white cards, big chunky buttons, one indigo colour for actions, sunny yellow for points and streaks, green for correct and coral for "not quite".
+
+- **Home:** a "Start today's set" card at the top, then each term as a path of topic circles that fill in as your mastery grows (yellow getting there, blue solid, green with a tick for mastered). Today's set, your level and a topic list sit in the side column.
+- **Drills ask one question per screen.** A journal drill asks, for each transaction, which account is debited, which is credited and the amount, and two small T-accounts fill in as you go. Other drills ask one field at a time, with tap-to-pick cards for choices. Up to 18 accounts show as cards; a longer list (the General Journal's) stays a drop-down.
+- **Instant feedback:** Check sends that one answer to `POST /drill/<id>/check`, which marks it without saving anything and says why in one plain sentence ("Bank is an asset. It decreases on the credit side."), or gives the right answer. A checked answer is kept as given, so the score that counts still comes from marking the whole form at the end.
+- **Results** open with your score ring and points on an indigo card, then walk through each mark one at a time.
+
+Without JavaScript every question shows on one page and marking is unchanged. Everything works offline: the stylesheet is plain CSS, the icons are inline SVG, the only network call is the same-site check, and the Nunito font is bundled in `app/static/fonts` under the SIL Open Font License (`OFL.txt`).
 
 ## For developers
 
